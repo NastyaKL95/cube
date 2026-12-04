@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Робот «Кубик» — генератор референсов</title>
+<!-- Open as views.html?view=side | front | top | render (needs a local web server because of ES modules). -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+  "three-mesh-bvh": "https://unpkg.com/three-mesh-bvh@0.7.3/build/index.module.js",
+  "three-bvh-csg": "https://unpkg.com/three-bvh-csg@0.0.16/build/index.module.js"
+} }
+</script>
+<style>
+  html, body { margin: 0; background: #fff; font-family: "Onest", system-ui, sans-serif; }
+  #stage { position: relative; }
+  #stage.paper {
+    background-color: #fbfbfe;
+    background-image:
+      linear-gradient(rgba(91, 76, 180, .16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91, 76, 180, .16) 1px, transparent 1px),
+      linear-gradient(rgba(91, 76, 180, .06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91, 76, 180, .06) 1px, transparent 1px);
+  }
+  canvas, svg { position: absolute; inset: 0; display: block; }
+  svg text { font-size: 15px; fill: #1e1b3a; font-weight: 500; }
+  svg .title { font-size: 20px; font-weight: 600; letter-spacing: .02em; }
+  svg .note { font-size: 13px; fill: #5b5678; }
+  svg .call { font-size: 13px; fill: #4c1d95; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildRobot, PARTS as P, LEVELS as L } from './robot.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'render';
+const stage = document.getElementById('stage');
+const PX = 4.2; // pixels per millimetre on the orthographic sheets
+// Sheet size and the pixel position of the model origin (U0, V0) for every orthographic view.
+const SHEETS = {
+  side: { size: [820, 860], origin: [400, 700] },
+  front: { size: [680, 860], origin: [330, 700] },
+  top: { size: [1000, 680], origin: [500, 360] },
+};
+const SIZE = view === 'render' ? [1600, 1200] : SHEETS[view].size;
+stage.style.width = SIZE[0] + 'px';
+stage.style.height = SIZE[1] + 'px';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: view !== 'render', preserveDrawingBuffer: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(...SIZE);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+
+if (view === 'render') {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.background = gradientTexture();
+
+  const mats = {
+    shell: new THREE.MeshPhysicalMaterial({ color: 0xf4f2fb, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 }),
+    accent: new THREE.MeshPhysicalMaterial({ color: 0x8b5cf6, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.2 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x2a2640, roughness: 0.42 }),
+    rubber: new THREE.MeshStandardMaterial({ color: 0x1a1822, roughness: 0.85 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0xc9cbd6, metalness: 1, roughness: 0.28 }),
+    screen: new THREE.MeshPhysicalMaterial({ color: 0x0b0716, roughness: 0.08, clearcoat: 1 }),
+    glow: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9, side: THREE.DoubleSide }),
+    eye: new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x22d3ee, emissiveIntensity: 1.4 }),
+  };
+  const robot = buildRobot(mats);
+  robot.rotation.y = -0.6;
+  scene.add(robot);
+
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(400, 64), new THREE.ShadowMaterial({ opacity: 0.22 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  key.position.set(-140, 260, 200);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -120, right: 120, top: 170, bottom: -60, near: 10, far: 700 });
+  key.shadow.radius = 6;
+  key.shadow.bias = -0.0004;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xf0abfc, 1.6);
+  rim.position.set(200, 140, -220);
+  scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8ccff, 0.5));
+
+  const cam = new THREE.PerspectiveCamera(30, SIZE[0] / SIZE[1], 1, 2000);
+  cam.position.set(135, 140, 272);
+  cam.lookAt(0, 66, 0);
+  renderer.render(scene, cam);
+} else {
+  drawSheet(view);
+}
+
+function gradientTexture() {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 512;
+  const ctx = c.getContext('2d');
+  const gr = ctx.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#efeafc');
+  gr.addColorStop(0.62, '#f7f5fd');
+  gr.addColorStop(1, '#ece6fb');
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, 4, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Orthographic projection of the real model; outlines come from normal and depth discontinuities.
+function renderOutlines(cam, w, h) {
+  const robot = buildRobot({});
+  scene.add(robot);
+  scene.overrideMaterial = new THREE.MeshNormalMaterial();
+  const dpr = renderer.getPixelRatio();
+  const target = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { depthTexture: new THREE.DepthTexture(w * dpr, h * dpr, THREE.FloatType) });
+  renderer.setRenderTarget(target);
+  renderer.setClearColor(0x000000, 0);
+  renderer.render(scene, cam);
+  scene.remove(robot);
+  scene.overrideMaterial = null;
+
+  const texel = new THREE.Vector2(1 / (w * dpr), 1 / (h * dpr));
+  const vertexShader = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const pass = (material, out) => {
+    const post = new THREE.Scene();
+    post.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material));
+    renderer.setRenderTarget(out);
+    renderer.render(post, new THREE.Camera());
+  };
+
+  // Pass 1: pack normal + depth and close pinholes left by boolean seams (T-junction cracks).
+  const packed = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.FloatType });
+  pass(new THREE.ShaderMaterial({
+    uniforms: { tNormal: { value: target.texture }, tDepth: { value: target.depthTexture }, texel: { value: texel } },
+    vertexShader,
+    fragmentShader: `
+      uniform sampler2D tNormal, tDepth; uniform vec2 texel;
+      varying vec2 vUv;
+      void main() {
+        float d0 = texture2D(tDepth, vUv).x;
+        vec3 n0 = texture2D(tNormal, vUv).xyz * 2.0 - 1.0;
+        float dmin = d0, solid = 0.0; vec3 nsum = vec3(0.0);
+        for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+          if (i == 0 && j == 0) continue;
+          vec2 o = vec2(float(i), float(j)) * texel;
+          float d = texture2D(tDepth, vUv + o).x;
+          if (d < 1.0) { solid += 1.0; nsum += texture2D(tNormal, vUv + o).xyz * 2.0 - 1.0; }
+          dmin = min(dmin, d);
+        }
+        // A background or far-away pixel surrounded by surface on almost all sides is a crack.
+        if (solid >= 21.0 && d0 - dmin > 0.0015) { d0 = dmin + 0.0001; n0 = normalize(nsum); }
+        gl_FragColor = vec4(n0, d0);
+      }`,
+  }), packed);
+
+  // Pass 2: outlines where depth jumps or the surface normal turns sharply.
+  pass(new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: {
+      tPacked: { value: packed.texture },
+      texel: { value: texel },
+      width: { value: 1.1 * dpr },
+      depthStep: { value: 0.6 / (cam.far - cam.near) },
+    },
+    vertexShader,
+    fragmentShader: `
+      uniform sampler2D tPacked; uniform vec2 texel; uniform float width, depthStep;
+      varying vec2 vUv;
+      void main() {
+        vec4 c = texture2D(tPacked, vUv);
+        float edge = 0.0;
+        for (int i = 0; i < 8; i++) {
+          float a = float(i) * 0.785398;
+          vec4 s = texture2D(tPacked, vUv + vec2(cos(a), sin(a)) * width * texel);
+          if (abs(s.w - c.w) > depthStep) edge = 1.0;
+          if (c.w < 1.0 && s.w < 1.0 && distance(s.xyz, c.xyz) > 0.4) edge = 1.0;
+        }
+        if (edge > 0.5) { gl_FragColor = vec4(0.118, 0.106, 0.227, 1.0); return; }
+        if (c.w >= 1.0) { gl_FragColor = vec4(0.0); return; }
+        float shade = 1.0 - 0.09 * (1.0 - clamp(c.z, 0.0, 1.0));
+        gl_FragColor = vec4(vec3(shade), 1.0);
+      }`,
+  }), null);
+}
+
+function drawSheet(view) {
+  stage.classList.add('paper');
+  const [w, h] = SIZE;
+  const [U0, V0] = SHEETS[view].origin;
+  const g = PX * 5;
+  // Grid aligned with the model origin so cells can be counted.
+  stage.style.backgroundSize = `${g * 2}px ${g * 2}px, ${g * 2}px ${g * 2}px, ${g}px ${g}px, ${g}px ${g}px`;
+  stage.style.backgroundPosition = `${U0 % (g * 2)}px ${V0 % (g * 2)}px, ${U0 % (g * 2)}px ${V0 % (g * 2)}px, ${U0 % g}px ${V0 % g}px, ${U0 % g}px ${V0 % g}px`;
+
+  // View mapping: world (x, y, z) → sheet millimetres (u to the right, v downwards).
+  const VIEWS = {
+    side: { eye: [500, 0, 0], up: [0, 1, 0], map: (x, y, z) => [-z, -y] },
+    front: { eye: [0, 0, 500], up: [0, 1, 0], map: (x, y, z) => [x, -y] },
+    top: { eye: [0, 500, 0], up: [0, 0, -1], map: (x, y, z) => [x, z] },
+  };
+  const V = VIEWS[view];
+  const cam = new THREE.OrthographicCamera(-U0 / PX, (w - U0) / PX, V0 / PX, -(h - V0) / PX, 1, 1001);
+  cam.position.set(...V.eye);
+  cam.up.set(...V.up);
+  cam.lookAt(0, 0, 0);
+  renderOutlines(cam, w, h);
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  svg.innerHTML = `<defs><marker id="ar" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1.5 10 5 0 8.5z" fill="#7c3aed"/></marker></defs>`;
+  stage.appendChild(svg);
+  const X = (u) => U0 + u * PX;
+  const Y = (v) => V0 + v * PX;
+  const el = (tag, attrs, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    svg.appendChild(n);
+    return n;
+  };
+  const W = (x, y, z) => V.map(x, y, z);
+  const dimLine = { stroke: '#7c3aed', 'stroke-width': 1.3 };
+  const extLine = { stroke: '#7c3aed', 'stroke-width': 0.8, opacity: 0.55 };
+  const arrows = { ...dimLine, 'marker-start': 'url(#ar)', 'marker-end': 'url(#ar)' };
+  const ln = (u1, v1, u2, v2, a) => el('line', { x1: X(u1), y1: Y(v1), x2: X(u2), y2: Y(v2), ...a });
+  const axis = (pa, pb) => ln(pa[0], pa[1], pb[0], pb[1], { stroke: '#8b84ad', 'stroke-width': 1, 'stroke-dasharray': '14 4 2 4' });
+  // Horizontal dimension between view points pa and pb, on the line v = at; tu moves the label.
+  const hdim = (pa, pb, at, label, tu) => {
+    const d = Math.sign(at - pa[1]) || -1;
+    ln(pa[0], pa[1], pa[0], at + d * 1.5, extLine);
+    ln(pb[0], pb[1], pb[0], at + d * 1.5, extLine);
+    ln(pa[0], at, pb[0], at, arrows);
+    el('text', { x: X(tu ?? (pa[0] + pb[0]) / 2), y: Y(at) - 7, 'text-anchor': 'middle' }, label);
+  };
+  // Vertical dimension on the line u = at; the label sits on the outer side.
+  const vdim = (pa, pb, at, label) => {
+    const d = Math.sign(at - pa[0]) || 1;
+    ln(pa[0], pa[1], at + d * 1.5, pa[1], extLine);
+    ln(pb[0], pb[1], at + d * 1.5, pb[1], extLine);
+    ln(at, pa[1], at, pb[1], arrows);
+    const tx = X(at) + d * 9, ty = Y((pa[1] + pb[1]) / 2);
+    el('text', { x: tx, y: ty, 'text-anchor': 'middle', 'dominant-baseline': d > 0 ? 'hanging' : 'auto', transform: `rotate(-90 ${tx} ${ty})` }, label);
+  };
+  const diameter = (c, r, deg, label) => {
+    const a = deg * Math.PI / 180;
+    const p1 = [X(c[0] - Math.cos(a) * r), Y(c[1] + Math.sin(a) * r)];
+    const p2 = [X(c[0] + Math.cos(a) * r), Y(c[1] - Math.sin(a) * r)];
+    const p3 = [p2[0] + Math.cos(a) * 30, p2[1] - Math.sin(a) * 30];
+    const dir = Math.cos(a) >= 0 ? 1 : -1;
+    el('line', { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], ...arrows });
+    el('polyline', { points: `${p2.join(',')} ${p3.join(',')} ${p3[0] + dir * 44},${p3[1]}`, fill: 'none', ...dimLine });
+    el('text', { x: p3[0] + dir * 3, y: p3[1] - 7, 'text-anchor': dir > 0 ? 'start' : 'end' }, label);
+  };
+  // Callout: a dot on the part, a leader to (tu, tv) and one or two lines of text.
+  const callout = (p, tu, tv, lines) => {
+    const dir = tu >= p[0] ? 1 : -1;
+    el('circle', { cx: X(p[0]), cy: Y(p[1]), r: 2.6, fill: '#7c3aed' });
+    el('polyline', { points: `${X(p[0])},${Y(p[1])} ${X(tu)},${Y(tv)} ${X(tu) + dir * 10},${Y(tv)}`, fill: 'none', stroke: '#7c3aed', 'stroke-width': 1 });
+    lines.forEach((t, i) => el('text', { x: X(tu) + dir * 14, y: Y(tv) + 4 + i * 16, class: 'call', 'text-anchor': dir > 0 ? 'start' : 'end' }, t));
+  };
+  const title = (t, n) => {
+    el('text', { x: 32, y: 44, class: 'title' }, t);
+    el('text', { x: 32, y: 66, class: 'note' }, n);
+  };
+
+  const t = P.track, hd = P.head, tr = P.torso, a = P.antenna, f = P.finger;
+  const fmt = (v) => String(v).replace('.', ',');
+  const zT = t.len / 2, zF = L.fingerTip;
+  if (view === 'side') {
+    title('ВИД СБОКУ (справа)', 'Перед робота — слева. Размеры в миллиметрах.');
+    ln(-zT - 6, 0, zT + 6, 0, { stroke: '#1e1b3a', 'stroke-width': 1 });
+    el('text', { x: X(zT + 2), y: Y(0) + 18, class: 'note' }, 'пол');
+    axis(W(0, L.total + 6, 0), W(0, L.torsoBottom - 4, 0));
+    for (const z of [-P.idler.z, P.idler.z]) {
+      axis(W(0, L.trackCenter, z - 10), W(0, L.trackCenter, z + 10));
+      axis(W(0, L.trackCenter - 10, z), W(0, L.trackCenter + 10, z));
+    }
+    axis(W(0, P.elbow.y, 4), W(0, P.elbow.y, -zF - 4));
+
+    // Back (right): height chain and total height.
+    const ch = 60;
+    vdim(W(0, 0, -zT), W(0, L.trackTop, -zT), ch, String(t.h));
+    vdim(W(0, L.torsoBottom, -tr.d / 2), W(0, L.torsoTop, -tr.d / 2), ch, String(tr.h));
+    vdim(W(0, L.torsoTop, -P.collar.r), W(0, L.neckTop, -P.collar.r), ch, String(L.neckTop - L.torsoTop));
+    vdim(W(0, L.neckTop, -hd.d / 2), W(0, L.headTop, -hd.d / 2), ch, String(hd.h));
+    vdim(W(0, L.headTop, -a.baseR), W(0, L.total, -a.ball), ch, String(L.total - L.headTop));
+    vdim(W(0, 0, -zT), W(0, L.total, 0), 74, String(L.total));
+    // Front (left): arm axis and eye centre from the floor.
+    vdim(W(0, 0, zT), W(0, P.elbow.y, zF), -40, P.elbow.y + ' (ось руки)');
+    vdim(W(0, 0, zT), W(0, P.eye.y, hd.d / 2 + P.eye.out), -54, P.eye.y + ' (центр глаза)');
+    // Bottom: track length and idler spacing.
+    hdim(W(0, L.trackCenter, zT), W(0, L.trackCenter, -zT), 9, String(t.len));
+    hdim(W(0, L.trackCenter, P.idler.z), W(0, L.trackCenter, -P.idler.z), 18, String(P.idler.z * 2));
+    diameter(W(0, L.trackCenter, -P.idler.z), P.idler.r, -50, '⌀' + P.idler.r * 2);
+    diameter(W(0, L.ballCenter, 0), a.ball, 35, '⌀' + a.ball * 2);
+    const v = P.vent;
+    callout(W(0, v.y + 6, v.z[0]), 27, -86, [`3 прорези ${fmt(v.w)} × ${v.h}`, `глубина ${fmt(v.depth)}`]);
+    callout(W(0, L.antennaBaseTop + a.ring.y[1], a.ring.R), 16, -121, ['пружина: 3 кольца']);
+    callout(W(0, t.h - 1, -9), 27, -32, [`${t.treads} трака ${t.tread.l} × ${t.tread.t}`]);
+
+    // Hull profile inset (hidden behind the tracks on this view), drawn at half scale.
+    const hl = P.hull, k = 0.5, ox = -62, oy = -123;
+    const pts = [[-hl.d / 2, hl.y0], [hl.d / 2 - hl.chamfer, hl.y0], [hl.d / 2, hl.y0 + hl.chamfer], [hl.d / 2, hl.y1], [-hl.d / 2, hl.y1]];
+    const q = ([z, y]) => [ox - z * k, oy - (y - hl.y0) * k];
+    el('text', { x: X(ox), y: Y(oy - 16 * k) - 34, class: 'note', 'text-anchor': 'middle' }, 'Профиль корпуса шасси');
+    el('text', { x: X(ox), y: Y(oy - 16 * k) - 18, class: 'note', 'text-anchor': 'middle' }, '(закрыт гусеницами, ½ масштаба)');
+    el('polygon', { points: pts.map(q).map(([u, v]) => `${X(u)},${Y(v)}`).join(' '), fill: '#fff', stroke: '#1e1b3a', 'stroke-width': 1.7, 'stroke-linejoin': 'round' });
+    el('text', { x: X(ox), y: Y(oy + 5), class: 'call', 'text-anchor': 'middle' }, `${hl.d} × ${hl.y1 - hl.y0}, фаска ${hl.chamfer} × 45°`);
+    el('text', { x: X(ox), y: Y(oy + 5) + 16, class: 'call', 'text-anchor': 'middle' }, `ширина ${hl.w}, низ на ${hl.y0} над полом`);
+  } else if (view === 'front') {
+    title('ВИД СПЕРЕДИ', 'Смотрим роботу «в лицо». Размеры в миллиметрах.');
+    ln(-L.hubOuter - 6, 0, L.hubOuter + 6, 0, { stroke: '#1e1b3a', 'stroke-width': 1 });
+    axis(W(0, L.total + 6, 0), W(0, -4, 0));
+    for (const sx of [-1, 1]) axis(W(sx * P.eye.x, P.eye.y - 10, 0), W(sx * P.eye.x, P.eye.y + 10, 0));
+    axis(W(-P.eye.x - 10, P.eye.y, 0), W(P.eye.x + 10, P.eye.y, 0));
+
+    hdim(W(-L.hubOuter, L.trackCenter, 0), W(L.hubOuter, L.trackCenter, 0), 15, String(L.hubOuter * 2));
+    hdim(W(t.x - t.w / 2, 0, 0), W(t.x + t.w / 2, 0, 0), 6, String(t.w));
+    hdim(W(-t.x - t.w / 2, 0, 0), W(-t.x + t.w / 2, 0, 0), 6, String(t.w));
+    hdim(W(-P.eye.x, P.eye.y, 0), W(P.eye.x, P.eye.y, 0), -114, String(P.eye.x * 2), -6);
+    hdim(W(-hd.w / 2, L.headTop - hd.r, 0), W(hd.w / 2, L.headTop - hd.r, 0), -123, String(hd.w), -14);
+    diameter(W(-P.eye.x, P.eye.y, 0), P.eye.bezel, 155, '⌀' + P.eye.bezel * 2 + ' / ⌀' + P.eye.lens * 2);
+    vdim(W(-hd.w / 2 - P.ear.w, 0, 0), W(-hd.w / 2 - P.ear.w, P.ear.y, 0), -56, P.ear.y + ' (ось уха)');
+    const mo = P.mouth;
+    callout(W(mo.step * 2, mo.y + 2, 0), 34, -100, [`рот: ${mo.slots} щелей ${fmt(mo.w)} × ${mo.h}`, `шаг ${mo.step}, глубина ${mo.depth}`]);
+    callout(W(6, P.screen.y + 6, 0), 46, -70, [`экран ${P.screen.w} × ${P.screen.h}`, `утоплен на ${P.screen.depth}`]);
+    callout(W(P.shoulder.x + P.wrist.r - 1, P.elbow.y, 0), 46, -52, [`запястье ⌀${P.wrist.r * 2}`]);
+    callout(W(P.hull.w / 2 - 6, P.hull.y0 + 3, 0), 46, -36, ['фаска корпуса']);
+  } else {
+    title('ВИД СВЕРХУ', 'Перед робота — внизу. Размеры в миллиметрах.');
+    axis(W(0, 0, -zT - 5), W(0, 0, zF + 5));
+    axis(W(-L.hubOuter - 4, 0, 0), W(L.hubOuter + 4, 0, 0));
+    for (const sx of [-1, 1]) axis(W(sx * P.shoulder.x, 0, -P.shoulder.r - 4), W(sx * P.shoulder.x, 0, zF + 4));
+
+    // Back (top): widths.
+    hdim(W(-hd.w / 2, 0, -hd.d / 2), W(hd.w / 2, 0, -hd.d / 2), -32, String(hd.w));
+    hdim(W(-tr.w / 2, 0, -tr.d / 2), W(tr.w / 2, 0, -tr.d / 2), -40, String(tr.w));
+    hdim(W(-L.hubOuter, 0, -P.idler.z), W(L.hubOuter, 0, -P.idler.z), -48, String(L.hubOuter * 2));
+    // Front (bottom).
+    hdim(W(-P.shoulder.x, 0, zF), W(P.shoulder.x, 0, zF), 40, P.shoulder.x * 2 + ' (оси рук)');
+    hdim(W(-P.hull.w / 2, 0, P.hull.d / 2), W(P.hull.w / 2, 0, P.hull.d / 2), 48, String(P.hull.w));
+    // Left: depths. Right: arm reach.
+    vdim(W(-hd.w / 2, 0, -hd.d / 2), W(-hd.w / 2, 0, hd.d / 2), -50, String(hd.d));
+    vdim(W(-tr.w / 2, 0, -tr.d / 2), W(-tr.w / 2, 0, tr.d / 2), -58, String(tr.d));
+    vdim(W(-P.hull.w / 2, 0, -P.hull.d / 2), W(-P.hull.w / 2, 0, P.hull.d / 2), -66, String(P.hull.d));
+    vdim(W(-L.hubOuter, 0, -zT), W(-L.hubOuter, 0, zT), -74, String(t.len));
+    vdim(W(P.shoulder.x + P.shoulder.r, 0, 0), W(P.shoulder.x + P.wrist.r, 0, L.wristEnd), 52, String(L.wristEnd));
+    vdim(W(P.shoulder.x + P.wrist.r, 0, L.wristEnd), W(P.shoulder.x + P.wrist.r, 0, zF), 52, String(P.finger.len));
+    diameter(W(P.shoulder.x, 0, 0), P.shoulder.r, 50, '⌀' + P.shoulder.r * 2);
+    callout(W(P.shoulder.x + f.gap + 2, 0, zF - 3), 64, 36, ['клешня: 2 пальца', `${fmt(f.w)} × ${f.h} × ${f.len}, разведены ±${f.angle}°`]);
+  }
+
+  const x0 = w - 52 - 20 * PX, y0 = h - 40;
+  for (let i = 0; i < 2; i++) el('rect', { x: x0 + i * 10 * PX, y: y0, width: 10 * PX, height: 8, fill: i ? '#fff' : '#1e1b3a', stroke: '#1e1b3a' });
+  el('text', { x: x0, y: y0 - 8, class: 'note' }, '0');
+  el('text', { x: x0 + 20 * PX, y: y0 - 8, class: 'note', 'text-anchor': 'end' }, '20 мм');
+  el('text', { x: 32, y: h - 32, class: 'note' }, 'Клетка 5 мм, крупная 10 мм. Центр сетки — ось робота.');
+}
+
+window.__done = true;
+</script>
+</body>
+</html>
