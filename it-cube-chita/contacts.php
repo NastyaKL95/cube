@@ -3,19 +3,37 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/config.php';
 
-$sent = false;
+$sent = isset($_GET['sent']);
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $name = trim((string) ($_POST['name'] ?? ''));
-    $phone = trim((string) ($_POST['phone'] ?? ''));
-    $program = trim((string) ($_POST['program'] ?? ''));
-    $message = trim((string) ($_POST['message'] ?? ''));
+    $name = text_limit(trim((string) ($_POST['name'] ?? '')), 255);
+    $phone = text_limit(trim((string) ($_POST['phone'] ?? '')), 64);
+    $program = text_limit(trim((string) ($_POST['program'] ?? '')), 255);
+    $message = text_limit(trim((string) ($_POST['message'] ?? '')), 3000);
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $isBot = trim((string) ($_POST['website'] ?? '')) !== '';
 
     if ($name === '' || $phone === '') {
         $error = 'Укажите имя и телефон, чтобы мы могли связаться с вами.';
+    } elseif (strlen(preg_replace('/\D/', '', $phone)) < 6) {
+        $error = 'Проверьте номер телефона — в нём слишком мало цифр.';
+    } elseif ((int) db_value('SELECT COUNT(*) FROM applications WHERE ip = ? AND created_at > ?', [$ip, date('Y-m-d H:i:s', time() - 3600)]) >= 5) {
+        $error = 'Слишком много заявок с вашего адреса. Пожалуйста, позвоните нам.';
     } else {
-        $sent = true;
+        if (!$isBot) {
+            db_insert('applications', [
+                'name' => $name,
+                'phone' => $phone,
+                'program' => $program !== '' ? $program : null,
+                'message' => $message !== '' ? $message : null,
+                'status' => 'new',
+                'ip' => $ip,
+                'created_at' => now(),
+            ]);
+        }
+        header('Location: ' . $config['base'] . '/contacts.php?sent=1#apply', true, 303);
+        exit;
     }
 }
 
@@ -65,6 +83,7 @@ require __DIR__ . '/includes/header.php';
                 <div class="form-alert is-error"><?= icon('info') ?><?= e($error) ?></div>
             <?php endif; ?>
             <form class="form-grid" method="post" action="<?= e($config['base']) ?>/contacts.php#apply">
+                <label class="hp-field" aria-hidden="true">Сайт <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
                 <div class="form-row">
                     <label>
                         <span>Имя родителя / ученика</span>

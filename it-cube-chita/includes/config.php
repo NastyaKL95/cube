@@ -1,76 +1,27 @@
 <?php
 declare(strict_types=1);
 
-$config = [
-    'site_name' => 'ИТ-Куб Чита',
-    'site_tagline' => 'Центр цифрового образования детей',
-    'network' => 'Сеть центров цифрового образования детей «ИТ-Куб»',
-    'address' => 'г. Чита, ул. Горького, 44',
-    'phone' => '+7 (924) 022-22-08',
-    'phone_href' => 'tel:+79240222208',
-    'email' => 'itcube-chita@yandex.ru',
-    'email_alt' => 'school21-2008@yandex.ru',
-    'base' => '',
-];
+require_once __DIR__ . '/db.php';
 
-$programs = [
-    [
-        'id' => 'mobile',
-        'title' => 'Мобильная разработка',
-        'partner' => 'IT-школа Samsung',
-        'accent' => '#22d3ee',
-        'icon' => 'mobile',
-        'short' => 'Java, Android и серверная часть приложений',
-        'description' => 'Основы программирования на языке Java, объектно-ориентированное программирование, алгоритмы и структуры данных, основы программирования Android-приложений и разработки серверной части мобильных приложений.',
-    ],
-    [
-        'id' => 'python',
-        'title' => 'Программирование на Python',
-        'partner' => 'Яндекс.Лицей',
-        'accent' => '#facc15',
-        'icon' => 'python',
-        'short' => 'От базовых конструкций до приложений с GUI',
-        'description' => 'Основные понятия и конструкции языка Python: переменные, условия, циклы, операторы, списки, функции. Работа со стандартной и внешними библиотеками, ООП, графические интерфейсы и решение прикладных задач.',
-    ],
-    [
-        'id' => 'vrar',
-        'title' => 'Разработка VR/AR-приложений',
-        'partner' => null,
-        'accent' => '#a855f7',
-        'icon' => 'vr',
-        'short' => 'Симуляторы, игры и образовательные приложения',
-        'description' => 'Навыки разработки VR/AR-приложений, программирование на C#, JavaScript и C++, создание анимированных низкополигональных 3D-моделей. Работа над реальными проектами — по ТЗ и собственными решениями.',
-    ],
-    [
-        'id' => 'bigdata',
-        'title' => 'Кибергигиена и большие данные / ИИ',
-        'partner' => null,
-        'accent' => '#818cf8',
-        'icon' => 'ai',
-        'short' => 'Анализ данных, машинное обучение и цифровая безопасность',
-        'description' => 'Основы анализа информации в интернет-пространстве, математическая статистика, машинное обучение, сбор и анализ данных, базовые понятия искусственного интеллекта и цифровой безопасности.',
-    ],
-    [
-        'id' => 'robots',
-        'title' => 'Программирование роботов',
-        'partner' => null,
-        'accent' => '#3b82f6',
-        'icon' => 'robot',
-        'short' => 'Конструирование, IoT и технические дисциплины',
-        'description' => 'Основы конструирования робототехнических устройств, программирование роботов, технологии интернета вещей. Погружение в механику, электронику, электротехнику, физику и информатику.',
-    ],
-    [
-        'id' => 'algorithm',
-        'title' => 'Основы алгоритмики и логики',
-        'partner' => 'Алгоритмика',
-        'accent' => '#f472b6',
-        'icon' => 'algo',
-        'short' => 'Scratch, мультфильмы, игры и логическое мышление',
-        'description' => 'Инструменты и практики программирования, создание мультфильмов и игр. Развитие творческого и логического мышления, умение браться за сложные задачи, смотреть на них с разных сторон и находить нестандартные решения.',
-        'age' => '8–12 лет',
-        'duration' => 'от 32 часов',
-    ],
-];
+$config = ['base' => ''];
+foreach (db_all('SELECT name, value FROM settings') as $row) {
+    $config[$row['name']] = $row['value'];
+}
+$config['phone_href'] = 'tel:' . preg_replace('/[^\d+]/', '', (string) ($config['phone'] ?? ''));
+
+$partners = array_values(array_filter(array_map('trim', explode("\n", (string) ($config['partners'] ?? '')))));
+
+$programs = array_map(static fn(array $p): array => [
+    'id' => $p['slug'],
+    'title' => $p['title'],
+    'partner' => $p['partner'] ?: null,
+    'accent' => $p['accent'],
+    'icon' => $p['icon'],
+    'short' => $p['short_text'],
+    'description' => $p['description'],
+    'age' => $p['age'],
+    'duration' => $p['duration'],
+], db_all('SELECT * FROM programs WHERE is_active = 1 ORDER BY sort_order, id'));
 
 $schedule_days = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
 $schedule_days_full = [
@@ -82,106 +33,33 @@ $schedule_days_full = [
     'Сб' => 'Суббота',
 ];
 
-$schedule = [
-    [
-        'name' => 'Робототехника',
-        'color' => '#3b82f6',
-        'icon' => 'robot',
-        'slots' => [
-            'Сб' => [['10:00', '11:30']],
-        ],
-    ],
-    [
-        'name' => 'Робототехника 4–6 класс',
-        'color' => '#60a5fa',
-        'icon' => 'robot',
-        'slots' => [
-            'Пн' => [['14:30', '16:00']],
-            'Вт' => [['14:30', '16:00']],
-            'Ср' => [['14:30', '16:00']],
-        ],
-    ],
-    [
-        'name' => 'Алгоритмика',
-        'color' => '#34d399',
-        'icon' => 'algo',
-        'highlight' => true,
-        'slots' => [
-            'Вт' => [['16:40', '18:00']],
-            'Чт' => [['16:40', '18:00']],
-            'Сб' => [['10:00', '11:20'], ['11:30', '13:00']],
-        ],
-    ],
-    [
-        'name' => 'Медиастарт',
-        'color' => '#a78bfa',
-        'icon' => 'media',
-        'slots' => [
-            'Вт' => [['15:00', '16:30']],
-            'Чт' => [['15:00', '16:30']],
-        ],
-    ],
-    [
-        'name' => 'Графика',
-        'color' => '#f472b6',
-        'icon' => 'graphics',
-        'slots' => [
-            'Пн' => [['15:00', '16:30']],
-            'Ср' => [['15:00', '16:30'], ['18:30', '20:00']],
-        ],
-    ],
-    [
-        'name' => 'Анимация',
-        'color' => '#fb923c',
-        'icon' => 'anim',
-        'slots' => [
-            'Пн' => [['16:40', '18:10']],
-            'Пт' => [['15:00', '16:30']],
-        ],
-    ],
-    [
-        'name' => 'Веб-разработка',
-        'color' => '#2dd4bf',
-        'icon' => 'web',
-        'slots' => [
-            'Ср' => [['16:40', '18:10']],
-        ],
-    ],
-    [
-        'name' => '3D-моделирование',
-        'color' => '#94a3b8',
-        'icon' => 'model3d',
-        'slots' => [
-            'Пт' => [['16:30', '18:00']],
-            'Сб' => [['13:00', '14:30']],
-        ],
-    ],
-    [
-        'name' => 'VR-разработка',
-        'color' => '#c084fc',
-        'icon' => 'vr',
-        'slots' => [
-            'Пн' => [['18:30', '20:00']],
-            'Сб' => [['10:00', '11:30']],
-        ],
-    ],
-    [
-        'name' => 'Python',
-        'color' => '#facc15',
-        'icon' => 'python',
-        'status' => 'В разработке',
-        'slots' => [],
-    ],
-];
+$schedule = [];
+$slots_by_item = [];
+foreach (db_all('SELECT item_id, day, time_start, time_end FROM schedule_slots ORDER BY time_start') as $slot) {
+    $slots_by_item[$slot['item_id']][$slot['day']][] = [$slot['time_start'], $slot['time_end']];
+}
+foreach (db_all('SELECT * FROM schedule_items WHERE is_active = 1 ORDER BY sort_order, id') as $item) {
+    $schedule[] = [
+        'name' => $item['name'],
+        'color' => $item['color'],
+        'icon' => $item['icon'],
+        'status' => $item['status'] ?: null,
+        'slots' => $slots_by_item[$item['id']] ?? [],
+    ];
+}
 
-$events = [
-    ['title' => 'Хакатоны', 'icon' => 'zap', 'text' => 'Командные соревнования, где школьники за короткий срок создают рабочие IT-решения.'],
-    ['title' => 'Мастер-классы', 'icon' => 'users', 'text' => 'Практические занятия по актуальным технологиям от педагогов и приглашённых специалистов.'],
-    ['title' => 'Воркшопы', 'icon' => 'layers', 'text' => 'Глубокое погружение в тему: от идеи до готового проекта под руководством наставника.'],
-    ['title' => 'ИИ и цифровая безопасность', 'icon' => 'shield', 'text' => 'Знакомство с технологиями искусственного интеллекта и правилами безопасного поведения в сети.'],
-];
+$events = array_map(static fn(array $ev): array => [
+    'title' => $ev['title'],
+    'icon' => $ev['icon'],
+    'text' => $ev['body'],
+], db_all('SELECT * FROM events WHERE is_active = 1 ORDER BY sort_order, id'));
 
-$partners = ['Яндекс.Лицей', 'IT-школа Samsung', 'Алгоритмика', 'Крибрум', '1С', 'Lego Education', 'Microsoft'];
+const ICON_NAMES = [
+    'mobile' => 'Смартфон', 'python' => 'Терминал', 'vr' => 'VR-очки', 'ai' => 'Процессор / ИИ',
+    'robot' => 'Робот', 'algo' => 'Код', 'media' => 'Видео', 'graphics' => 'Графика',
+    'anim' => 'Анимация', 'web' => 'Веб', 'model3d' => '3D-куб', 'zap' => 'Молния',
+    'users' => 'Люди', 'layers' => 'Слои', 'shield' => 'Щит', 'rocket' => 'Ракета',
+];
 
 function icon(string $name, string $class = 'icon'): string
 {
@@ -222,6 +100,19 @@ function logo_mark(): string
 function e(?string $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function text_limit(string $value, int $max): string
+{
+    if (function_exists('mb_substr')) {
+        return mb_substr($value, 0, $max, 'UTF-8');
+    }
+    return preg_match('/^.{0,' . $max . '}/su', $value, $m) ? $m[0] : substr($value, 0, $max);
+}
+
+function text_length(string $value): int
+{
+    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : (int) preg_match_all('/./su', $value);
 }
 
 function is_active(string $page, string $current): string

@@ -3,4 +3,11 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteRule ^(includes|data)(/|$) - [F,L]
+    RewriteRule ^admin/_ - [F,L]
+    RewriteRule (^|/)\. - [F,L]
 </IfModule>
+
+<FilesMatch "\.(sqlite|sqlite3|db|sql|md)$">
+    Require all denied
+</FilesMatch>

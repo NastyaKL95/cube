@@ -1415,6 +1415,14 @@ a.contact-card:hover {
   margin-top: 0.4rem;
 }
 
+.hp-field {
+  position: absolute !important;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
 .form-alert {
   display: flex;
   align-items: center;
