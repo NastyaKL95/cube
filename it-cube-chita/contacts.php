@@ -26,47 +26,57 @@ require __DIR__ . '/includes/header.php';
 ?>
 
 <section class="page-hero">
-    <div class="container" data-reveal>
-        <span class="eyebrow">Контакты</span>
-        <h1>Свяжитесь с нами</h1>
-        <p class="lede">Администраторы центра помогут выбрать направление, рассказать о свободных местах и записать ребёнка на занятия.</p>
+    <div class="container">
+        <div class="page-hero-panel" data-reveal>
+            <span class="eyebrow">Контакты</span>
+            <h1>Свяжитесь <span class="text-gradient">с нами</span></h1>
+            <p class="lede">Поможем выбрать направление, расскажем о свободных местах и запишем ребёнка на занятия.</p>
+        </div>
     </div>
 </section>
 
-<section class="section" style="padding-top:1rem;" id="apply">
+<section class="section section-tight" id="apply">
     <div class="container contact-grid">
-        <article class="mission-copy" data-reveal>
-            <h2 class="block-title">ИТ-Куб Чита</h2>
-            <p><?= e($config['site_tagline']) ?></p>
-            <ul class="contact-list">
-                <li><strong>Адрес:</strong> <?= e($config['address']) ?></li>
-                <li><strong>Телефон:</strong> <a href="<?= e($config['phone_href']) ?>"><?= e($config['phone']) ?></a></li>
-                <li><strong>Email:</strong> <a href="mailto:<?= e($config['email']) ?>"><?= e($config['email']) ?></a></li>
-                <li><strong>Доп. email:</strong> <a href="mailto:<?= e($config['email_alt']) ?>"><?= e($config['email_alt']) ?></a></li>
-            </ul>
-            <p style="margin-top:1.4rem;color:var(--ink-soft);">Группы формируются сейчас — не откладывайте заявку, если хотите начать обучение в ближайшее время.</p>
-        </article>
+        <div class="contact-cards">
+            <a class="card contact-card" href="<?= e($config['phone_href']) ?>" data-reveal>
+                <span class="note-icon"><?= icon('phone') ?></span>
+                <span><small>Телефон</small><?= e($config['phone']) ?></span>
+            </a>
+            <a class="card contact-card" href="mailto:<?= e($config['email']) ?>" data-reveal>
+                <span class="note-icon"><?= icon('mail') ?></span>
+                <span><small>Email</small><?= e($config['email']) ?></span>
+            </a>
+            <a class="card contact-card" href="mailto:<?= e($config['email_alt']) ?>" data-reveal>
+                <span class="note-icon"><?= icon('mail') ?></span>
+                <span><small>Доп. email</small><?= e($config['email_alt']) ?></span>
+            </a>
+            <div class="card contact-card" data-reveal>
+                <span class="note-icon"><?= icon('pin') ?></span>
+                <span><small>Адрес</small><?= e($config['address']) ?></span>
+            </div>
+            <p class="contact-hint" data-reveal>Группы формируются сейчас — не откладывайте заявку, если хотите начать обучение в ближайшее время.</p>
+        </div>
 
-        <article class="form-shell" data-reveal>
-            <h2 class="block-title">Заявка на обучение</h2>
+        <div class="card form-shell" data-reveal>
+            <h2>Заявка на обучение</h2>
             <?php if ($sent): ?>
-                <div class="form-success">Спасибо! Заявка принята. Мы свяжемся с вами по указанному телефону.</div>
+                <div class="form-alert is-success"><?= icon('check') ?>Спасибо! Заявка принята. Мы свяжемся с вами по указанному телефону.</div>
             <?php elseif ($error !== ''): ?>
-                <div class="form-success" style="background:rgba(239,68,68,0.12);color:#991b1b;"><?= e($error) ?></div>
+                <div class="form-alert is-error"><?= icon('info') ?><?= e($error) ?></div>
             <?php endif; ?>
             <form class="form-grid" method="post" action="<?= e($config['base']) ?>/contacts.php#apply">
                 <div class="form-row">
                     <label>
-                        Имя родителя / ученика
+                        <span>Имя родителя / ученика</span>
                         <input type="text" name="name" required value="<?= e($_POST['name'] ?? '') ?>" placeholder="Как к вам обращаться">
                     </label>
                     <label>
-                        Телефон
+                        <span>Телефон</span>
                         <input type="tel" name="phone" required value="<?= e($_POST['phone'] ?? '') ?>" placeholder="+7 (___) ___-__-__">
                     </label>
                 </div>
                 <label>
-                    Интересующее направление
+                    <span>Интересующее направление</span>
                     <select name="program">
                         <option value="">Выберите направление</option>
                         <?php foreach ($programs as $program): ?>
@@ -76,12 +86,12 @@ require __DIR__ . '/includes/header.php';
                     </select>
                 </label>
                 <label>
-                    Комментарий
+                    <span>Комментарий</span>
                     <textarea name="message" rows="4" placeholder="Возраст ребёнка, удобные дни или вопросы"><?= e($_POST['message'] ?? '') ?></textarea>
                 </label>
-                <button class="btn btn-primary" type="submit">Отправить заявку</button>
+                <button class="btn btn-gradient" type="submit">Отправить заявку</button>
             </form>
-        </article>
+        </div>
     </div>
 </section>
 

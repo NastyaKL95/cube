@@ -5,28 +5,34 @@ $page_title = 'Расписание занятий — ИТ-Куб Чита';
 $page_description = 'Актуальное расписание занятий ИТ-Куб Чита: робототехника, алгоритмика, графика, анимация, веб, 3D и VR.';
 require __DIR__ . '/includes/header.php';
 
-$icons = [
-    'robot' => 'R',
-    'algo' => 'A',
-    'media' => 'M',
-    'graphics' => 'G',
-    'anim' => 'An',
-    'web' => '</>',
-    'model3d' => '3D',
-    'vr' => 'VR',
-    'python' => 'Py',
-];
+$by_day = [];
+foreach ($schedule_days as $day) {
+    $by_day[$day] = [];
+}
+foreach ($schedule as $row) {
+    foreach ($row['slots'] as $day => $slots) {
+        foreach ($slots as $slot) {
+            $by_day[$day][] = ['row' => $row, 'slot' => $slot];
+        }
+    }
+}
+foreach ($by_day as &$items) {
+    usort($items, static fn(array $a, array $b): int => strcmp($a['slot'][0], $b['slot'][0]));
+}
+unset($items);
 ?>
 
 <section class="page-hero">
-    <div class="container" data-reveal>
-        <span class="eyebrow">Расписание</span>
-        <h1>Расписание занятий ИТ-Куба</h1>
-        <p class="lede">Уже начинаем формировать группы. Если вы ещё не записались — подавайте заявку и уточняйте актуальные места у администратора.</p>
+    <div class="container">
+        <div class="page-hero-panel" data-reveal>
+            <span class="eyebrow">Расписание</span>
+            <h1>Расписание <span class="text-gradient">занятий</span></h1>
+            <p class="lede">Группы уже формируются. Подавайте заявку и уточняйте свободные места у администратора.</p>
+        </div>
     </div>
 </section>
 
-<section class="section" style="padding-top:1rem;">
+<section class="section section-tight">
     <div class="container">
         <div class="schedule-shell" data-reveal>
             <table class="schedule-table" aria-label="Расписание занятий по дням недели">
@@ -39,35 +45,24 @@ $icons = [
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($schedule as $rowIndex => $row): ?>
+                    <?php foreach ($schedule as $row): ?>
                         <tr class="schedule-row" style="--subject: <?= e($row['color']) ?>;">
-                            <td>
+                            <th scope="row">
                                 <div class="subject-cell">
-                                    <span class="subject-icon" aria-hidden="true"><?= e($icons[$row['icon']] ?? '•') ?></span>
+                                    <span class="subject-icon"><?= icon($row['icon']) ?></span>
                                     <span><?= e($row['name']) ?></span>
                                 </div>
-                            </td>
+                            </th>
                             <?php if (!empty($row['status'])): ?>
-                                <td colspan="6">
+                                <td colspan="<?= count($schedule_days) ?>">
                                     <div class="status-span"><?= e($row['status']) ?></div>
                                 </td>
                             <?php else: ?>
                                 <?php foreach ($schedule_days as $day): ?>
                                     <td>
-                                        <div class="slot-cell">
-                                            <?php if (!empty($row['slots'][$day])): ?>
-                                                <?php foreach ($row['slots'][$day] as $slotIndex => $slot): ?>
-                                                    <?php
-                                                    $isHighlight = !empty($row['highlight']) && $day === 'Сб';
-                                                    $delay = ($rowIndex * 40) + ($slotIndex * 60);
-                                                    ?>
-                                                    <div class="time-chip<?= $isHighlight ? ' is-highlight' : '' ?>" style="animation-delay: <?= (int) $delay ?>ms;">
-                                                        <span><?= e($slot[0]) ?> – <?= e($slot[1]) ?></span>
-                                                        <small><?= e($schedule_days_full[$day]) ?></small>
-                                                    </div>
-                                                <?php endforeach; ?>
-                                            <?php endif; ?>
-                                        </div>
+                                        <?php foreach ($row['slots'][$day] ?? [] as $slot): ?>
+                                            <div class="time-chip"><?= e($slot[0]) ?>–<?= e($slot[1]) ?></div>
+                                        <?php endforeach; ?>
                                     </td>
                                 <?php endforeach; ?>
                             <?php endif; ?>
@@ -77,42 +72,62 @@ $icons = [
             </table>
         </div>
 
-        <div class="schedule-notes">
-            <article class="note" data-reveal>
-                <div class="note-icon" aria-hidden="true">ADR</div>
+        <div class="schedule-mobile" data-tabs>
+            <div class="day-tabs" role="tablist" aria-label="День недели">
+                <?php foreach ($schedule_days as $i => $day): ?>
+                    <button class="day-tab<?= $i === 0 ? ' is-active' : '' ?>" type="button" role="tab" id="tab-<?= $i ?>" aria-controls="day-<?= $i ?>" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>"><?= e($day) ?></button>
+                <?php endforeach; ?>
+            </div>
+            <?php $i = 0; foreach ($by_day as $day => $items): ?>
+                <div class="day-panel<?= $i === 0 ? ' is-active' : '' ?>" id="day-<?= $i ?>" role="tabpanel" aria-labelledby="tab-<?= $i ?>">
+                    <h3 class="day-title"><?= e($schedule_days_full[$day]) ?></h3>
+                    <?php foreach ($items as $item): ?>
+                        <div class="day-item" style="--subject: <?= e($item['row']['color']) ?>;">
+                            <span class="subject-icon"><?= icon($item['row']['icon']) ?></span>
+                            <span class="day-item-name"><?= e($item['row']['name']) ?></span>
+                            <span class="day-item-time"><?= e($item['slot'][0]) ?>–<?= e($item['slot'][1]) ?></span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php $i++; endforeach; ?>
+        </div>
+
+        <div class="notes">
+            <article class="card note" data-reveal>
+                <span class="note-icon"><?= icon('pin') ?></span>
                 <div>
                     <strong>Адрес занятий</strong>
-                    <p>Занятия проходят по адресу: ул. Горького, 44, Чита</p>
+                    <p><?= e($config['address']) ?></p>
                 </div>
             </article>
-            <article class="note" data-reveal>
-                <div class="note-icon" aria-hidden="true">INFO</div>
+            <article class="card note" data-reveal>
+                <span class="note-icon"><?= icon('info') ?></span>
                 <div>
                     <strong>Важно</strong>
-                    <p>Расписание может быть изменено. Актуальную информацию уточняйте у администратора.</p>
+                    <p>Расписание может меняться — уточняйте у администратора.</p>
                 </div>
             </article>
-            <article class="note" data-reveal>
-                <div class="note-icon" aria-hidden="true">GO</div>
+            <article class="card note" data-reveal>
+                <span class="note-icon"><?= icon('rocket') ?></span>
                 <div>
-                    <strong>Слоган центра</strong>
-                    <p>Создаём будущее вместе!</p>
+                    <strong>Python</strong>
+                    <p>Направление в разработке — следите за новостями.</p>
                 </div>
             </article>
         </div>
     </div>
 </section>
 
-<section class="section" style="padding-top:0;">
+<section class="section">
     <div class="container">
         <div class="cta-band" data-reveal>
-            <div>
+            <div class="cta-copy">
                 <h2>Хотите попасть в группу?</h2>
                 <p>Оставьте заявку или позвоните — поможем подобрать направление и время.</p>
             </div>
             <div class="hero-actions">
-                <a class="btn btn-primary" href="<?= e($config['base']) ?>/contacts.php#apply">Оставить заявку</a>
-                <a class="btn btn-ghost" href="<?= e($config['phone_href']) ?>"><?= e($config['phone']) ?></a>
+                <a class="btn btn-light" href="<?= e($config['base']) ?>/contacts.php#apply">Оставить заявку</a>
+                <a class="btn btn-outline" href="<?= e($config['phone_href']) ?>"><?= icon('phone') ?><?= e($config['phone']) ?></a>
             </div>
         </div>
     </div>

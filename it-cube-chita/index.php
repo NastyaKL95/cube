@@ -7,31 +7,102 @@ require __DIR__ . '/includes/header.php';
 ?>
 
 <section class="hero">
-    <div class="container hero-inner">
-        <div class="hero-copy" data-reveal>
-            <div class="hero-brand">ИТ-КУБ <span>ЧИТА</span></div>
-            <h1>Практикуем IT-навыки и создаём будущее вместе</h1>
-            <p>Центр цифрового образования детей на базе гимназии №21: профориентация, грамотность и креативное мышление.</p>
-            <div class="hero-actions">
-                <a class="btn btn-primary" href="<?= e($config['base']) ?>/schedule.php">Смотреть расписание</a>
-                <a class="btn btn-ghost" href="<?= e($config['base']) ?>/contacts.php#apply">Подать заявку</a>
-            </div>
-        </div>
-        <div class="hero-visual" data-reveal aria-hidden="true">
-            <div class="hero-stage">
-                <div class="hero-ring"></div>
-                <div class="hero-ring hero-ring-2"></div>
-                <div class="mascot">
-                    <div class="mascot-core">
-                        <div class="mascot-face">
-                            <div class="mascot-eye"></div>
-                            <div class="mascot-eye"></div>
-                        </div>
-                        <div class="mascot-mouth"></div>
-                        <div class="mascot-laptop"></div>
-                    </div>
+    <div class="container">
+        <div class="hero-panel">
+            <div class="hero-copy" data-reveal>
+                <span class="pill"><span class="pill-dot"></span>Набор в группы открыт</span>
+                <h1>Превращаем интерес к&nbsp;IT в&nbsp;<span class="text-gradient">реальные навыки</span></h1>
+                <p class="hero-lede">Центр цифрового образования детей в Чите: программирование, роботы, VR и искусственный интеллект — на практике, с наставниками.</p>
+                <div class="hero-actions">
+                    <a class="btn btn-light" href="<?= e($config['base']) ?>/contacts.php#apply">Записаться на занятия</a>
+                    <a class="btn btn-outline" href="<?= e($config['base']) ?>/schedule.php">Расписание</a>
                 </div>
             </div>
+
+            <div class="hero-visual" aria-hidden="true">
+                <div class="cube-scene">
+                    <div class="cube">
+                        <span class="face face-front"></span>
+                        <span class="face face-back"></span>
+                        <span class="face face-right"></span>
+                        <span class="face face-left"></span>
+                        <span class="face face-top"></span>
+                        <span class="face face-bottom"></span>
+                        <div class="cube cube-core">
+                            <span class="face face-front"></span>
+                            <span class="face face-back"></span>
+                            <span class="face face-right"></span>
+                            <span class="face face-left"></span>
+                            <span class="face face-top"></span>
+                            <span class="face face-bottom"></span>
+                        </div>
+                    </div>
+                    <span class="sat sat-1"></span>
+                    <span class="sat sat-2"></span>
+                    <span class="sat sat-3"></span>
+                </div>
+                <div class="float-card float-card-1">
+                    <?= icon('algo') ?>
+                    <span>Python · Java · C#</span>
+                </div>
+                <div class="float-card float-card-2">
+                    <?= icon('robot') ?>
+                    <span>Роботы и VR</span>
+                </div>
+            </div>
+
+            <dl class="hero-stats" data-reveal>
+                <div><dt>от 7 лет</dt><dd>возраст учеников</dd></div>
+                <div><dt>10</dt><dd>курсов в расписании</dd></div>
+                <div><dt>7+</dt><dd>партнёров — лидеров IT</dd></div>
+            </dl>
+        </div>
+    </div>
+</section>
+
+<div class="marquee" aria-label="Партнёры программ">
+    <div class="marquee-track">
+        <?php for ($i = 0; $i < 2; $i++): ?>
+            <?php foreach ($partners as $partner): ?>
+                <span<?= $i ? ' aria-hidden="true"' : '' ?>><?= e($partner) ?></span>
+            <?php endforeach; ?>
+        <?php endfor; ?>
+    </div>
+</div>
+
+<section class="section">
+    <div class="container split">
+        <div class="section-head" data-reveal>
+            <span class="eyebrow">О центре</span>
+            <h2>IT-навыки — в&nbsp;практике, а не в&nbsp;теории</h2>
+        </div>
+        <div class="split-text" data-reveal>
+            <p>Задача центра — дать школьникам возможность в практико-ориентированной форме осваивать актуальные IT-навыки, помогать с профориентацией, развивать математическую и информационную грамотность, критическое и креативное мышление.</p>
+            <p>Площадка работает на базе гимназии №21 по адресу <?= e($config['address']) ?> и входит в сеть «ИТ-Куб» национального проекта «Образование».</p>
+            <a class="link-arrow" href="<?= e($config['base']) ?>/about.php">Подробнее о проекте <?= icon('arrow') ?></a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="section-head section-head-row" data-reveal>
+            <div>
+                <span class="eyebrow">Направления</span>
+                <h2>Чему можно научиться</h2>
+            </div>
+            <a class="btn btn-outline btn-sm" href="<?= e($config['base']) ?>/programs.php">Все направления</a>
+        </div>
+        <div class="bento">
+            <?php foreach ($programs as $program): ?>
+                <a class="card program-tile" href="<?= e($config['base']) ?>/programs.php#<?= e($program['id']) ?>" data-reveal style="--accent: <?= e($program['accent']) ?>;">
+                    <span class="tile-icon"><?= icon($program['icon']) ?></span>
+                    <span class="tile-partner"><?= e($program['partner'] ?? 'ИТ-Куб') ?></span>
+                    <h3><?= e($program['title']) ?></h3>
+                    <p><?= e($program['short']) ?></p>
+                    <span class="tile-arrow"><?= icon('arrow') ?></span>
+                </a>
+            <?php endforeach; ?>
         </div>
     </div>
 </section>
@@ -39,90 +110,34 @@ require __DIR__ . '/includes/header.php';
 <section class="section">
     <div class="container">
         <div class="section-head" data-reveal>
-            <span class="eyebrow">Миссия центра</span>
-            <h2>Школьникам — актуальные IT-навыки в практике</h2>
-            <p>Помогаем осваивать технологии, находить свой интерес в IT и уверенно решать задачи будущего.</p>
-        </div>
-        <div class="mission-layout">
-            <div class="mission-copy" data-reveal>
-                <h2 class="block-title">Чем занимается ИТ-Куб Чита</h2>
-                <p>Задача центра — дать школьникам возможность в практико-ориентированной форме осваивать актуальные IT-навыки, помогать с профориентацией, развивать математическую и информационную грамотность, критическое и креативное мышление.</p>
-                <p>Площадка работает по адресу <?= e($config['address']) ?> и входит в сеть центров цифрового образования детей «ИТ-Куб» в рамках национального проекта «Образование».</p>
-            </div>
-            <div class="stat-stack" data-reveal>
-                <div class="stat">
-                    <strong>От 7 лет</strong>
-                    <span>Программы для разных возрастов и уровней подготовки</span>
-                </div>
-                <div class="stat" style="background:linear-gradient(145deg,#075f7a,#19b7c8);">
-                    <strong>6+ направлений</strong>
-                    <span>От алгоритмики и роботов до VR, Python и мобильной разработки</span>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<section class="section" style="padding-top:0;">
-    <div class="container">
-        <div class="section-head" data-reveal>
             <span class="eyebrow">События</span>
             <h2>Не только занятия — живая IT-среда</h2>
-            <p>Мероприятия, которые расширяют кругозор и дают опыт командной работы.</p>
         </div>
-        <div class="events-rail">
+        <div class="events-grid">
             <?php foreach ($events as $index => $event): ?>
-                <article class="event-row" data-reveal>
-                    <div class="event-index">0<?= $index + 1 ?></div>
-                    <div>
-                        <h3><?= e($event['title']) ?></h3>
-                        <p><?= e($event['text']) ?></p>
+                <article class="card event-card" data-reveal>
+                    <div class="event-top">
+                        <span class="event-icon"><?= icon($event['icon']) ?></span>
+                        <span class="event-index">0<?= $index + 1 ?></span>
                     </div>
+                    <h3><?= e($event['title']) ?></h3>
+                    <p><?= e($event['text']) ?></p>
                 </article>
             <?php endforeach; ?>
         </div>
     </div>
 </section>
 
-<section class="section" style="padding-top:0;">
-    <div class="container">
-        <div class="section-head" data-reveal>
-            <span class="eyebrow">Направления</span>
-            <h2>Чему можно научиться</h2>
-            <p>Образовательные программы разработаны вместе с партнёрами — лидерами IT-рынка.</p>
-        </div>
-        <div class="programs-list">
-            <?php foreach (array_slice($programs, 0, 6) as $program): ?>
-                <a class="program-row" href="<?= e($config['base']) ?>/programs.php#<?= e($program['id']) ?>" data-reveal style="--accent: <?= e($program['accent']) ?>;">
-                    <span class="program-accent" aria-hidden="true"></span>
-                    <div>
-                        <h3><?= e($program['title']) ?></h3>
-                        <p><?= e($program['short']) ?></p>
-                    </div>
-                    <?php if (!empty($program['partner'])): ?>
-                        <div class="program-partner"><?= e($program['partner']) ?></div>
-                    <?php else: ?>
-                        <div class="program-partner">ИТ-Куб</div>
-                    <?php endif; ?>
-                </a>
-            <?php endforeach; ?>
-        </div>
-        <div class="section-actions" data-reveal>
-            <a class="btn btn-ghost" href="<?= e($config['base']) ?>/programs.php">Все направления</a>
-        </div>
-    </div>
-</section>
-
-<section class="section" style="padding-top:0;">
+<section class="section">
     <div class="container">
         <div class="cta-band" data-reveal>
-            <div>
+            <div class="cta-copy">
                 <h2>Группы уже формируются</h2>
-                <p>Смотрите актуальное расписание и подавайте заявку, пока есть места.</p>
+                <p>Смотрите актуальное расписание и подавайте заявку, пока есть свободные места.</p>
             </div>
             <div class="hero-actions">
-                <a class="btn btn-primary" href="<?= e($config['base']) ?>/schedule.php">Расписание</a>
-                <a class="btn btn-ghost" href="<?= e($config['phone_href']) ?>">Позвонить</a>
+                <a class="btn btn-light" href="<?= e($config['base']) ?>/contacts.php#apply">Оставить заявку</a>
+                <a class="btn btn-outline" href="<?= e($config['phone_href']) ?>"><?= icon('phone') ?><?= e($config['phone']) ?></a>
             </div>
         </div>
     </div>
