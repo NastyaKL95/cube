@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Робот «Кубик» — генератор референсов</title>
+<!-- Open as views.html?view=side | top | render (needs a local web server because of ES modules). -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+  html, body { margin: 0; background: #fff; font-family: "Onest", system-ui, sans-serif; }
+  #stage { position: relative; }
+  #stage.paper {
+    background-color: #fbfbfe;
+    background-image:
+      linear-gradient(rgba(91, 76, 180, .16) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91, 76, 180, .16) 1px, transparent 1px),
+      linear-gradient(rgba(91, 76, 180, .06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91, 76, 180, .06) 1px, transparent 1px);
+  }
+  canvas, svg { position: absolute; inset: 0; display: block; }
+  svg text { font-size: 15px; fill: #1e1b3a; font-weight: 500; }
+  svg .title { font-size: 20px; font-weight: 600; letter-spacing: .02em; }
+  svg .note { font-size: 13px; fill: #5b5678; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildRobot, PARTS as P, LEVELS as L } from './robot.js';
+
+const view = new URLSearchParams(location.search).get('view') || 'render';
+const stage = document.getElementById('stage');
+const PX = 4.2; // pixels per millimetre on the orthographic sheets
+const SIZE = view === 'render' ? [1600, 1200] : [1000, 860];
+stage.style.width = SIZE[0] + 'px';
+stage.style.height = SIZE[1] + 'px';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: view !== 'render', preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(...SIZE);
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+
+if (view === 'render') {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.background = gradientTexture();
+
+  const mats = {
+    shell: new THREE.MeshPhysicalMaterial({ color: 0xf4f2fb, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 }),
+    accent: new THREE.MeshPhysicalMaterial({ color: 0x8b5cf6, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.2 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x23203a, roughness: 0.45 }),
+    rubber: new THREE.MeshStandardMaterial({ color: 0x17151f, roughness: 0.85 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0xc9cbd6, metalness: 1, roughness: 0.28 }),
+    screen: new THREE.MeshPhysicalMaterial({ color: 0x0b0716, roughness: 0.08, clearcoat: 1 }),
+    glow: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.9, side: THREE.DoubleSide }),
+    eye: new THREE.MeshStandardMaterial({ color: 0x67e8f9, emissive: 0x22d3ee, emissiveIntensity: 1.4 }),
+  };
+  const robot = buildRobot(mats);
+  robot.rotation.y = -0.55;
+  scene.add(robot);
+
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(400, 64), new THREE.ShadowMaterial({ opacity: 0.22 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  key.position.set(-140, 260, 200);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  Object.assign(key.shadow.camera, { left: -120, right: 120, top: 160, bottom: -60, near: 10, far: 700 });
+  key.shadow.radius = 6;
+  key.shadow.bias = -0.0004;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xf0abfc, 1.6);
+  rim.position.set(200, 140, -220);
+  scene.add(rim);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xd8ccff, 0.5));
+
+  const cam = new THREE.PerspectiveCamera(30, SIZE[0] / SIZE[1], 1, 2000);
+  cam.position.set(150, 150, 300);
+  cam.lookAt(0, 56, 0);
+  renderer.render(scene, cam);
+} else {
+  renderer.domElement.remove();
+  drawSheet(view);
+}
+
+function gradientTexture() {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 512;
+  const ctx = c.getContext('2d');
+  const gr = ctx.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#efeafc');
+  gr.addColorStop(0.62, '#f7f5fd');
+  gr.addColorStop(1, '#ece6fb');
+  ctx.fillStyle = gr;
+  ctx.fillRect(0, 0, 4, 512);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Orthographic sheets are drawn as vector projections of the same primitives (painter's order: far → near).
+function drawSheet(view) {
+  stage.classList.add('paper');
+  const [w, h] = SIZE;
+  const g = PX * 5;
+  // Grid aligned with the model origin so cells can be counted.
+  const U0 = 500, V0 = view === 'side' ? 661 : 430;
+  stage.style.backgroundSize = `${g * 2}px ${g * 2}px, ${g * 2}px ${g * 2}px, ${g}px ${g}px, ${g}px ${g}px`;
+  stage.style.backgroundPosition = `${U0 % (g * 2)}px ${V0 % (g * 2)}px, ${U0 % (g * 2)}px ${V0 % (g * 2)}px, ${U0 % g}px ${V0 % g}px, ${U0 % g}px ${V0 % g}px`;
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  svg.innerHTML = `<defs><marker id="ar" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1.5 10 5 0 8.5z" fill="#7c3aed"/></marker></defs>`;
+  stage.appendChild(svg);
+  const X = (u) => U0 + u * PX;
+  const Y = (v) => V0 + v * PX;
+  const el = (tag, attrs, text) => {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    svg.appendChild(n);
+    return n;
+  };
+  const part = { fill: '#fff', stroke: '#1e1b3a', 'stroke-width': 1.7, 'stroke-linejoin': 'round' };
+  const rect = (u1, v1, u2, v2, r = 0) => el('rect', { x: X(Math.min(u1, u2)), y: Y(Math.min(v1, v2)), width: Math.abs(u2 - u1) * PX, height: Math.abs(v2 - v1) * PX, rx: r * PX, ...part });
+  const circle = (u, v, r) => el('circle', { cx: X(u), cy: Y(v), r: r * PX, ...part });
+  const axis = (u1, v1, u2, v2) => el('line', { x1: X(u1), y1: Y(v1), x2: X(u2), y2: Y(v2), stroke: '#8b84ad', 'stroke-width': 1, 'stroke-dasharray': '14 4 2 4' });
+  const dimLine = { stroke: '#7c3aed', 'stroke-width': 1.3 };
+  const extLine = { stroke: '#7c3aed', 'stroke-width': 0.8, opacity: 0.55 };
+  const ln = (u1, v1, u2, v2, a) => el('line', { x1: X(u1), y1: Y(v1), x2: X(u2), y2: Y(v2), ...a });
+  // Horizontal dimension between points pa and pb (view mm), drawn on the line v = at.
+  const hdim = (pa, pb, at, label) => {
+    const d = Math.sign(at - pa[1]) || -1;
+    ln(pa[0], pa[1], pa[0], at + d * 1.5, extLine);
+    ln(pb[0], pb[1], pb[0], at + d * 1.5, extLine);
+    ln(pa[0], at, pb[0], at, { ...dimLine, 'marker-start': 'url(#ar)', 'marker-end': 'url(#ar)' });
+    el('text', { x: X((pa[0] + pb[0]) / 2), y: Y(at) - 7, 'text-anchor': 'middle' }, label);
+  };
+  // Vertical dimension on the line u = at; text sits on the outer side (away from the part).
+  const vdim = (pa, pb, at, label) => {
+    const d = Math.sign(at - pa[0]) || 1;
+    ln(pa[0], pa[1], at + d * 1.5, pa[1], extLine);
+    ln(pb[0], pb[1], at + d * 1.5, pb[1], extLine);
+    ln(at, pa[1], at, pb[1], { ...dimLine, 'marker-start': 'url(#ar)', 'marker-end': 'url(#ar)' });
+    const tx = X(at) + d * 9, ty = Y((pa[1] + pb[1]) / 2);
+    el('text', { x: tx, y: ty, 'text-anchor': 'middle', 'dominant-baseline': d > 0 ? 'hanging' : 'auto', transform: `rotate(-90 ${tx} ${ty})` }, label);
+  };
+  const leader = (u, v, r, deg, label) => {
+    const a = deg * Math.PI / 180;
+    const p1 = [X(u - Math.cos(a) * r), Y(v + Math.sin(a) * r)];
+    const p2 = [X(u + Math.cos(a) * r), Y(v - Math.sin(a) * r)];
+    const p3 = [p2[0] + Math.cos(a) * 34, p2[1] - Math.sin(a) * 34];
+    el('line', { x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1], ...dimLine, 'marker-start': 'url(#ar)', 'marker-end': 'url(#ar)' });
+    el('polyline', { points: `${p2.join(',')} ${p3.join(',')} ${p3[0] + 42},${p3[1]}`, fill: 'none', ...dimLine });
+    el('text', { x: p3[0] + 3, y: p3[1] - 7 }, label);
+  };
+
+  const c = P.chassis, b = P.body, hd = P.head, s = P.screen, wh = P.wheel;
+  if (view === 'side') {
+    // Looking at the robot's right side: u = −z (front on the left), v = −y.
+    el('text', { x: 40, y: 50, class: 'title' }, 'ВИД СБОКУ (справа)');
+    el('text', { x: 40, y: 74, class: 'note' }, 'Перед робота — слева. Размеры в миллиметрах.');
+    rect(-c.d / 2, -c.y0, c.d / 2, -L.chassisTop, c.r);
+    rect(-(b.d / 2 + s.d), -(s.y - s.h / 2), -(b.d / 2 - 2), -(s.y + s.h / 2), 0.8);
+    rect(-b.d / 2, -L.chassisTop, b.d / 2, -L.bodyTop, b.r);
+    rect(-P.neck.r, -L.bodyTop, P.neck.r, -L.headBottom);
+    rect(-(hd.d / 2 + P.eye.d), -(P.eye.y - P.eye.r), -(hd.d / 2 - 2), -(P.eye.y + P.eye.r));
+    rect(-(hd.d / 2 + P.eye.d + 0.5), -(P.eye.y - P.pupil.r), -(hd.d / 2 + P.eye.d), -(P.eye.y + P.pupil.r));
+    rect(-hd.d / 2, -L.headBottom, hd.d / 2, -L.headTop, hd.r);
+    circle(0, -L.headCenter, P.ear.r);
+    rect(-P.antenna.r, -L.headTop, P.antenna.r, -L.antennaTop);
+    circle(0, -L.ballCenter, P.antenna.ball);
+    rect(-P.arm.r, -P.shoulder.y, P.arm.r, -P.arm.yBottom);
+    circle(0, -P.arm.yBottom, P.hand.r);
+    circle(0, -P.shoulder.y, P.shoulder.r);
+    for (const z of [-wh.z, wh.z]) {
+      circle(-z, -wh.r, wh.r);
+      circle(-z, -wh.r, P.hub.r);
+      axis(-z - wh.r - 3, -wh.r, -z + wh.r + 3, -wh.r);
+      axis(-z, -wh.r * 2 - 3, -z, 3);
+    }
+    axis(0, -L.total - 6, 0, -L.chassisTop + 4);
+    ln(-40, 0, 40, 0, { stroke: '#1e1b3a', 'stroke-width': 1 });
+    el('text', { x: X(-40), y: Y(0) + 18, class: 'note' }, 'пол');
+
+    // Back (right): height chain and total height.
+    const ch = 33, back = (y, u) => [u, -y];
+    vdim(back(c.y0, c.d / 2), back(L.chassisTop, c.d / 2), ch, String(c.h));
+    vdim(back(L.chassisTop, b.d / 2), back(L.bodyTop, b.d / 2), ch, String(b.h));
+    vdim(back(L.bodyTop, P.neck.r), back(L.headBottom, P.neck.r), ch, String(P.neck.h));
+    vdim(back(L.headBottom, hd.d / 2), back(L.headTop, hd.d / 2), ch, String(hd.h));
+    vdim(back(L.headTop, P.antenna.r), back(L.antennaTop, P.antenna.r), ch, String(P.antenna.h));
+    vdim(back(0, wh.z + wh.r), back(L.total, 0), 47, String(L.total));
+    // Front (left): screen and eye heights from the floor.
+    vdim([-(b.d / 2 + s.d), 0], [-(b.d / 2 + s.d), -(s.y - s.h / 2)], -32, String(s.y - s.h / 2));
+    vdim([-(b.d / 2 + s.d), -(s.y - s.h / 2)], [-(b.d / 2 + s.d), -(s.y + s.h / 2)], -32, String(s.h));
+    vdim([-(hd.d / 2 + P.eye.d), 0], [-(hd.d / 2 + P.eye.d), -P.eye.y], -46, String(P.eye.y) + ' (центр глаза)');
+    // Bottom: chassis depth and wheel base.
+    hdim([-c.d / 2, -c.y0], [c.d / 2, -c.y0], 10, String(c.d));
+    hdim([-wh.z, -wh.r], [wh.z, -wh.r], 19, String(wh.z * 2));
+    leader(wh.z, -wh.r, wh.r, -38, '⌀' + wh.r * 2);
+    leader(0, -L.ballCenter, P.antenna.ball, 40, '⌀' + P.antenna.ball * 2);
+  } else {
+    // Looking down: u = x, v = z (front at the bottom).
+    el('text', { x: 40, y: 50, class: 'title' }, 'ВИД СВЕРХУ');
+    el('text', { x: 40, y: 74, class: 'note' }, 'Перед робота — внизу. Размеры в миллиметрах.');
+    const hubIn = wh.x + wh.w / 2;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      rect(sx * hubIn, sz * wh.z - P.hub.r, sx * L.hubOuter, sz * wh.z + P.hub.r);
+      rect(sx * (wh.x - wh.w / 2), sz * wh.z - wh.r, sx * hubIn, sz * wh.z + wh.r, 0.6);
+    }
+    rect(-c.w / 2, -c.d / 2, c.w / 2, c.d / 2, c.r);
+    for (const sx of [-1, 1]) {
+      circle(sx * P.shoulder.x, 0, P.hand.r);
+      circle(sx * P.shoulder.x, 0, P.shoulder.r);
+    }
+    rect(-s.w / 2, b.d / 2 - 2, s.w / 2, b.d / 2 + s.d, 0.8);
+    rect(-b.w / 2, -b.d / 2, b.w / 2, b.d / 2, b.r);
+    for (const sx of [-1, 1]) {
+      rect(sx * P.eye.x - P.eye.r, hd.d / 2 - 2, sx * P.eye.x + P.eye.r, hd.d / 2 + P.eye.d);
+      rect(sx * P.eye.x - P.pupil.r, hd.d / 2 + P.eye.d, sx * P.eye.x + P.pupil.r, hd.d / 2 + P.eye.d + 0.5);
+      rect(sx * hd.w / 2, -P.ear.r, sx * (hd.w / 2 + P.ear.w), P.ear.r);
+    }
+    rect(-hd.w / 2, -hd.d / 2, hd.w / 2, hd.d / 2, hd.r);
+    circle(0, 0, P.antenna.ball);
+    axis(0, -c.d / 2 - 5, 0, c.d / 2 + 5);
+    axis(-L.hubOuter - 4, 0, L.hubOuter + 4, 0);
+    for (const sz of [-1, 1]) axis(wh.x - wh.w / 2 - 3, sz * wh.z, L.hubOuter + 9, sz * wh.z);
+    for (const sx of [-1, 1]) axis(sx * P.shoulder.x, -P.shoulder.r - 3, sx * P.shoulder.x, P.shoulder.r + 3);
+
+    // Back (top): widths.
+    hdim([-b.w / 2, -b.d / 2], [b.w / 2, -b.d / 2], -33, String(b.w));
+    hdim([wh.x - wh.w / 2, -wh.z - wh.r], [hubIn, -wh.z - wh.r], -33, String(wh.w));
+    hdim([-P.shoulder.x, -P.shoulder.r], [P.shoulder.x, -P.shoulder.r], -42, String(P.shoulder.x * 2) + ' (оси рук)');
+    hdim([-L.hubOuter, -wh.z - P.hub.r], [L.hubOuter, -wh.z - P.hub.r], -51, String(L.hubOuter * 2));
+    // Front (bottom).
+    hdim([-hd.w / 2, hd.d / 2], [hd.w / 2, hd.d / 2], 33, String(hd.w));
+    hdim([-c.w / 2, c.d / 2], [c.w / 2, c.d / 2], 42, String(c.w));
+    // Left: depths. Right: wheel base.
+    vdim([-hd.w / 2, -hd.d / 2], [-hd.w / 2, hd.d / 2], -55, String(hd.d));
+    vdim([-b.w / 2, -b.d / 2], [-b.w / 2, b.d / 2], -63, String(b.d));
+    vdim([-c.w / 2, -c.d / 2], [-c.w / 2, c.d / 2], -71, String(c.d));
+    vdim([L.hubOuter + 9, -wh.z], [L.hubOuter + 9, wh.z], 56, String(wh.z * 2));
+  }
+
+  const x0 = w - 60 - 20 * PX, y0 = h - 42;
+  for (let i = 0; i < 2; i++) el('rect', { x: x0 + i * 10 * PX, y: y0, width: 10 * PX, height: 8, fill: i ? '#fff' : '#1e1b3a', stroke: '#1e1b3a' });
+  el('text', { x: x0, y: y0 - 8, class: 'note' }, '0');
+  el('text', { x: x0 + 20 * PX, y: y0 - 8, class: 'note', 'text-anchor': 'end' }, '20 мм');
+  el('text', { x: 40, y: h - 34, class: 'note' }, 'Сетка: мелкая клетка 5 мм, крупная 10 мм. Центр сетки совпадает с осью робота.');
+}
+
+window.__done = true;
+</script>
+</body>
+</html>

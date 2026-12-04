@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Задание: 3D-модель «Робот Кубик» — ИТ-Куб Чита</title>
+<style>
+  @font-face { font-family: "Onest"; src: url("../../it-cube-chita/assets/fonts/onest-cyrillic.woff2") format("woff2"); font-weight: 300 700; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: "Onest"; src: url("../../it-cube-chita/assets/fonts/onest-latin.woff2") format("woff2"); font-weight: 300 700; }
+  @font-face { font-family: "Unbounded"; src: url("../../it-cube-chita/assets/fonts/unbounded-cyrillic.woff2") format("woff2"); font-weight: 400 600; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+  @font-face { font-family: "Unbounded"; src: url("../../it-cube-chita/assets/fonts/unbounded-latin.woff2") format("woff2"); font-weight: 400 600; }
+
+  :root { --ink: #140f24; --muted: #5f5978; --line: #e4e0f0; --violet: #7c3aed; --soft: #f5f2fd; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ece9f5; color: var(--ink); font: 15px/1.55 "Onest", system-ui, sans-serif; }
+  .sheet { width: 210mm; min-height: 297mm; margin: 24px auto; padding: 16mm 15mm; background: #fff; box-shadow: 0 20px 60px -30px rgba(40, 20, 90, .45); }
+  h1, h2 { font-family: "Unbounded", "Onest", sans-serif; font-weight: 500; letter-spacing: -.01em; margin: 0; }
+  h1 { font-size: 25px; line-height: 1.2; }
+  h1 span { background: linear-gradient(110deg, #2563eb, #7c3aed 45%, #db2777); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  p { margin: 0 0 8px; }
+  header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: "Unbounded", sans-serif; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .brand small { display: block; font-family: "Onest", sans-serif; font-weight: 500; font-size: 10px; letter-spacing: .25em; color: var(--muted); }
+  .eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--violet); font-weight: 600; margin-bottom: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+  .chip { padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--muted); background: var(--soft); }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 10px; }
+  figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .render img { border-radius: 14px; }
+  .render img { aspect-ratio: 16 / 11; object-fit: cover; }
+  .views { display: grid; justify-items: center; gap: 8mm; margin-top: 6mm; }
+  .views figure { width: 128mm; }
+  .views { gap: 5mm; }
+  ol.steps { columns: 2; column-gap: 18px; }
+  ol.steps li { break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 5px 7px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { font-weight: 600; background: var(--soft); }
+  .parts td:first-child, .parts th:first-child { width: 22px; color: var(--muted); }
+  .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  ol, ul { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .note { padding: 8px 12px; border-left: 3px solid var(--violet); background: var(--soft); border-radius: 0 8px 8px 0; font-size: 13px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 12.5px; margin-top: 4px; }
+  .swatches span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; background: var(--c); border: 1px solid rgba(0, 0, 0, .15); }
+  .checklist { list-style: none; padding: 0; columns: 2; column-gap: 18px; font-size: 13.5px; }
+  .checklist li::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 1.5px solid var(--ink); border-radius: 3px; vertical-align: -1px; }
+  .score td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
+  .fields { display: flex; gap: 18px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+  .fields span { flex: 1; border-bottom: 1px solid var(--ink); padding-bottom: 14px; }
+  .toolbar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: center; gap: 10px; padding: 10px; background: rgba(236, 233, 245, .9); backdrop-filter: blur(6px); }
+  .toolbar button, .toolbar a { font: 500 14px "Onest", sans-serif; padding: 8px 16px; border-radius: 999px; border: 1px solid #c9c2e3; background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; }
+  .toolbar button { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  @page { size: A4; margin: 0; }
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none; }
+    .sheet { margin: 0; box-shadow: none; height: 296mm; overflow: hidden; page-break-after: always; }
+    .sheet:last-child { page-break-after: auto; }
+  }
+  @media screen and (max-width: 820px) {
+    .sheet { width: auto; min-height: 0; margin: 10px; padding: 18px; }
+    .two { grid-template-columns: 1fr; }
+    .views figure { width: 100%; }
+    header { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button type="button" onclick="print()">Распечатать / сохранить в PDF</button>
+  <a href="img/side.png" target="_blank">Вид сбоку</a>
+  <a href="img/top.png" target="_blank">Вид сверху</a>
+  <a href="img/render.png" target="_blank">Рендер</a>
+</div>
+
+<section class="sheet">
+  <header>
+    <div>
+      <div class="eyebrow">Направление «3D-моделирование» · практическое задание</div>
+      <h1>3D-модель <span>«Робот Кубик»</span></h1>
+      <div class="chips">
+        <span class="chip">Уровень: уже умеете работать с примитивами и модификаторами</span>
+        <span class="chip">2–3 занятия</span>
+        <span class="chip">Blender · Компас-3D · Fusion 360 · Tinkercad</span>
+      </div>
+    </div>
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path d="M32 10 52 21.5 32 33 12 21.5z" fill="#c4b5fd"/><path d="M12 21.5 32 33v22L12 43.5z" fill="url(#b)"/><path d="M52 21.5 32 33v22l20-11.5z" fill="url(#a)"/></svg>
+      <div>ИТ-КУБ<small>ЧИТА</small></div>
+    </div>
+  </header>
+
+  <p><b>Задача:</b> построить 3D-модель робота-маскота ИТ-Куба точно по чертежу — виду сбоку и виду сверху, — затем настроить материалы и сделать рендер, похожий на референс.</p>
+  <p><b>Чему научимся:</b> читать ортогональные виды и переносить размеры в модель, собирать сложную форму из простых тел, следить за симметрией и масштабом, работать со светом и материалами.</p>
+
+  <figure class="render">
+    <img src="img/render.png" alt="Рендер робота Кубика: белый корпус, фиолетовая голова, тёмное шасси на четырёх колёсах">
+    <figcaption>Рендер — так модель должна выглядеть в итоге.</figcaption>
+  </figure>
+
+  <h2>Палитра материалов</h2>
+  <div class="swatches">
+    <span style="--c:#f4f2fb">корпус, руки #F4F2FB</span>
+    <span style="--c:#8b5cf6">голова, плечи #8B5CF6</span>
+    <span style="--c:#23203a">шасси, кисти #23203A</span>
+    <span style="--c:#17151f">колёса #17151F</span>
+    <span style="--c:#c9cbd6">металл #C9CBD6</span>
+    <span style="--c:#22d3ee">свечение #22D3EE</span>
+  </div>
+
+  <div class="fields"><span>Фамилия, имя</span><span>Группа</span><span>Дата сдачи</span></div>
+</section>
+
+<section class="sheet">
+  <h2 style="margin-top:0">Чертёж: виды с размерами</h2>
+  <p style="font-size:13px;color:var(--muted)">Масштаб на печати — примерно 1 : 1,9 (сверяйтесь с линейкой «20 мм» в углу каждого вида). Для работы в редакторе используйте файлы <code>img/side.png</code> и <code>img/top.png</code>.</p>
+  <div class="views">
+    <figure>
+      <img src="img/side.png" alt="Чертёж: вид сбоку с размерами">
+      <figcaption>Вид сбоку (справа), перед робота слева.</figcaption>
+    </figure>
+    <figure>
+      <img src="img/top.png" alt="Чертёж: вид сверху с размерами">
+      <figcaption>Вид сверху, перед робота внизу.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sheet">
+  <h2 style="margin-top:0">Детали и размеры (мм)</h2>
+  <p style="font-size:13px;color:var(--muted)">Ш — по ширине (слева направо), Г — по глубине (спереди назад), В — по высоте от пола. Габариты робота: <b class="num">90 × 50 × 124</b>. Робот симметричен относительно вертикальной оси.</p>
+  <table class="parts">
+    <thead><tr><th>№</th><th>Деталь</th><th>Форма</th><th>Размеры</th><th>Где находится</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Шасси</td><td>брусок со скруглением</td><td class="num">70 × 50 × 10, R3</td><td>низ на высоте 8, верх — 18</td></tr>
+      <tr><td>2</td><td>Колёса × 4</td><td>цилиндр, ось поперёк робота</td><td class="num">⌀20, ширина 8</td><td>центры: ±39 по Ш, ±15 по Г, высота 10 (касаются пола)</td></tr>
+      <tr><td>3</td><td>Ступицы × 4</td><td>цилиндр</td><td class="num">⌀8, толщина 2</td><td>на внешней стороне колёс, общая ширина по ступицам 90</td></tr>
+      <tr><td>4</td><td>Корпус</td><td>брусок со скруглением</td><td class="num">56 × 40 × 46, R6</td><td>стоит на шасси: от 18 до 64</td></tr>
+      <tr><td>5</td><td>Экран</td><td>пластина со скруглением</td><td class="num">36 × 24, выступ 2, R2</td><td>на передней грани корпуса, от 32 до 56</td></tr>
+      <tr><td>6</td><td>Шея</td><td>цилиндр</td><td class="num">⌀12, высота 6</td><td>от 64 до 70</td></tr>
+      <tr><td>7</td><td>Голова</td><td>брусок со скруглением</td><td class="num">48 × 36 × 32, R5</td><td>от 70 до 102</td></tr>
+      <tr><td>8</td><td>Глаза × 2</td><td>цилиндр, ось вперёд</td><td class="num">⌀10, выступ 2</td><td>на передней грани головы, центры ±10 по Ш, высота 88</td></tr>
+      <tr><td>9</td><td>Зрачки × 2</td><td>цилиндр</td><td class="num">⌀5, выступ 0,5</td><td>в центре глаз</td></tr>
+      <tr><td>10</td><td>Уши × 2</td><td>цилиндр, ось поперёк</td><td class="num">⌀10, толщина 4</td><td>по бокам головы, высота 86</td></tr>
+      <tr><td>11</td><td>Антенна</td><td>цилиндр + шар</td><td class="num">⌀3 × 14, шар ⌀8</td><td>стержень от 102 до 116, центр шара на 120</td></tr>
+      <tr><td>12</td><td>Плечи × 2</td><td>шар</td><td class="num">⌀14</td><td>центры ±33 по Ш, высота 56 (немного утоплены в корпус)</td></tr>
+      <tr><td>13</td><td>Руки × 2</td><td>цилиндр, вертикально</td><td class="num">⌀9, длина 26</td><td>от 30 до 56 на оси плеча</td></tr>
+      <tr><td>14</td><td>Кисти × 2</td><td>шар</td><td class="num">⌀12</td><td>центры на высоте 30</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Порядок работы</h2>
+  <ol class="steps">
+        <li><b>Подготовка.</b> Единицы — миллиметры. Загрузите виды как фоновые изображения в ортогональные проекции. Ширина картинки вида — <span class="num">238 мм</span>. Ось робота — по центру картинки, пол на виде сбоку — на 661 px от верхнего края (из 860), на виде сверху центр робота совпадает с центром картинки.</li>
+        <li><b>Блокинг.</b> Расставьте простые тела по таблице, без скруглений. Проверяйте каждую деталь по обоим видам.</li>
+        <li><b>Симметрия.</b> Парные детали делайте зеркалированием (Mirror), а не на глаз.</li>
+        <li><b>Скругления.</b> Добавьте радиусы из таблицы (Bevel / скругление рёбер).</li>
+        <li><b>Мелкие детали:</b> экран, глаза, зрачки, ступицы.</li>
+        <li><b>Материалы</b> по палитре ниже: глянцевый пластик, резина, металл, светящиеся глаза и шар антенны.</li>
+        <li><b>Свет и камера.</b> Камера на 3/4 спереди, как на рендере; мягкая тень на полу.</li>
+        <li><b>Рендер</b> <span class="num">1920 × 1080</span>, PNG.</li>
+      </ol>
+</section>
+
+<section class="sheet">
+  <div class="two">
+    <div>
+      <h2 style="margin-top:0">Что сдать</h2>
+      <ul>
+        <li>Файл модели: <code>robot_Фамилия</code> (.blend / .f3d / .m3d / .stl).</li>
+        <li>Рендер <code>robot_Фамилия.png</code>, 1920 × 1080.</li>
+        <li>Скриншот модели в виде сбоку поверх референса — для проверки размеров.</li>
+      </ul>
+      <h2>Критерии оценки</h2>
+      <table class="score">
+        <tr><td>Размеры совпадают с чертежом (допуск ±1 мм)</td><td>3</td></tr>
+        <tr><td>Все 14 деталей на месте, парные детали симметричны</td><td>2</td></tr>
+        <tr><td>Скругления, аккуратная сетка: без дыр, лишних вершин и перекрученных граней</td><td>2</td></tr>
+        <tr><td>Материалы и цвета по палитре</td><td>1</td></tr>
+        <tr><td>Рендер: свет, тень, ракурс</td><td>2</td></tr>
+        <tr><td><b>Итого</b></td><td>10</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2 style="margin-top:0">Бонус (+1 за каждый пункт)</h2>
+      <ul>
+        <li>Логотип ИТ-Куба на экране груди (как на рендере).</li>
+        <li>Поза: робот машет рукой — поверните руку в плече.</li>
+        <li>Анимация на 3–5 секунд: колёса крутятся, шар антенны мигает.</li>
+        <li>Свой аксессуар: рюкзак, кепка, гаечный ключ в руке.</li>
+        <li>Подготовка к 3D-печати: модель цельная, без пересечений, экспорт в STL.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="note" style="margin-top:14px">Если размер на виде и в таблице расходится — верьте таблице и сообщите педагогу. Детали можно немного утапливать друг в друга (плечи в корпус, шея в голову) — так модель выглядит цельной.</p>
+  <h2>Самопроверка перед сдачей</h2>
+  <ul class="checklist">
+    <li>Габариты модели — 90 × 50 × 124 мм.</li>
+    <li>Колёса касаются пола, робот не «висит» и не проваливается.</li>
+    <li>Левая и правая стороны одинаковые.</li>
+    <li>Скругления есть на шасси, корпусе, голове и экране.</li>
+    <li>У глаз и шара антенны светящийся материал.</li>
+    <li>Файлы названы по шаблону и открываются.</li>
+  </ul>
+</section>
+</body>
+</html>
