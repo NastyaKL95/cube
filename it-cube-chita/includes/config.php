@@ -87,6 +87,8 @@ function icon(string $name, string $class = 'icon'): string
         'clock' => '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
         'arrow' => '<path d="M7 17 17 7M8 7h9v9"/>',
         'check' => '<path d="M20 6 9 17l-5-5"/>',
+        'sun' => '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+        'moon' => '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
     ];
     $body = $paths[$name] ?? '<circle cx="12" cy="12" r="3"/>';
     return '<svg class="' . e($class) . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $body . '</svg>';
@@ -94,12 +96,53 @@ function icon(string $name, string $class = 'icon'): string
 
 function logo_mark(): string
 {
-    return '<svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient><linearGradient id="lg-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path d="M20 3 35 11.5 20 20 5 11.5z" fill="#fff"/><path d="M5 11.5 20 20v17L5 28.5z" fill="url(#lg-b)"/><path d="M35 11.5 20 20v17l15-8.5z" fill="url(#lg-a)"/></svg>';
+    return '<svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient><linearGradient id="lg-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path class="lm-top" d="M20 3 35 11.5 20 20 5 11.5z" fill="#fff"/><path d="M5 11.5 20 20v17L5 28.5z" fill="url(#lg-b)"/><path d="M35 11.5 20 20v17l15-8.5z" fill="url(#lg-a)"/></svg>';
 }
 
 function e(?string $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function theme_boot_script(): string
+{
+    return <<<'HTML'
+<script>
+(function () {
+  var root = document.documentElement, key = 'itcube-theme';
+  var media = window.matchMedia('(prefers-color-scheme: light)');
+  function saved() { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function apply(theme) {
+    root.setAttribute('data-theme', theme);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#07060d');
+    document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
+      b.setAttribute('aria-label', theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему');
+    });
+  }
+  apply(saved() || (media.matches ? 'light' : 'dark'));
+  root.classList.add('js');
+  if (media.addEventListener) media.addEventListener('change', function (e) { if (!saved()) apply(e.matches ? 'light' : 'dark'); });
+  document.addEventListener('DOMContentLoaded', function () { apply(root.getAttribute('data-theme')); });
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('[data-theme-toggle]');
+    if (!btn) return;
+    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem(key, next); } catch (err) {}
+    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(function () { apply(next); });
+    } else {
+      apply(next);
+    }
+  });
+})();
+</script>
+HTML;
+}
+
+function theme_toggle(): string
+{
+    return '<button class="theme-toggle" type="button" data-theme-toggle aria-label="Сменить тему">' . icon('sun', 'icon icon-sun') . icon('moon', 'icon icon-moon') . '</button>';
 }
 
 function text_limit(string $value, int $max): string

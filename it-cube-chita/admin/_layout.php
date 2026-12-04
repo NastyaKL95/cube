@@ -21,6 +21,7 @@ function admin_header(string $title, string $active = '', bool $bare = false): v
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#07060d">
     <title><?= e($title) ?> — Админ-панель ИТ-Куб</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,6 +29,7 @@ function admin_header(string $title, string $active = '', bool $bare = false): v
     <link rel="icon" href="<?= e($config['base']) ?>/assets/img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/style.css">
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/admin.css">
+    <?= theme_boot_script() ?>
 </head>
 <body class="admin<?= $bare ? ' admin-bare' : '' ?>">
     <div class="bg-glow" aria-hidden="true"></div>
@@ -46,6 +48,7 @@ function admin_header(string $title, string $active = '', bool $bare = false): v
             <?php endforeach; ?>
         </nav>
         <div class="admin-sidebar-foot">
+            <button class="theme-toggle-row" type="button" data-theme-toggle><?= icon('sun', 'icon icon-sun') ?><?= icon('moon', 'icon icon-moon') ?><span class="label-dark">Светлая тема</span><span class="label-light">Тёмная тема</span></button>
             <a class="admin-nav-link" href="<?= e($config['base']) ?>/index.php" target="_blank" rel="noopener"><?= icon('arrow') ?><span>Открыть сайт</span></a>
             <form method="post" action="<?= e(admin_url('logout.php')) ?>">
                 <?= csrf_field() ?>
@@ -54,6 +57,8 @@ function admin_header(string $title, string $active = '', bool $bare = false): v
         </div>
     </aside>
     <button class="admin-menu-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Меню"><span></span><span></span></button>
+    <?php else: ?>
+    <?= theme_toggle() ?>
     <?php endif; ?>
     <main class="admin-main">
         <?php foreach (take_flashes() as $flash): ?>

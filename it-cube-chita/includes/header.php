@@ -18,7 +18,7 @@ $page_description = $page_description ?? 'Центр цифрового обра
     <link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&family=Unbounded:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="icon" href="<?= e($config['base']) ?>/assets/img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/style.css">
-    <script>document.documentElement.classList.add('js');</script>
+    <?= theme_boot_script() ?>
 </head>
 <body>
     <div class="bg-glow" aria-hidden="true"></div>
@@ -40,6 +40,7 @@ $page_description = $page_description ?? 'Центр цифрового обра
                 <a class="btn btn-light btn-sm nav-cta-mobile" href="<?= e($config['base']) ?>/contacts.php#apply">Записаться</a>
             </nav>
             <div class="header-actions">
+                <?= theme_toggle() ?>
                 <a class="btn btn-light btn-sm nav-cta" href="<?= e($config['base']) ?>/contacts.php#apply">Записаться</a>
                 <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Открыть меню">
                     <span></span><span></span>
