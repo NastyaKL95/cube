@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const SCHEMA_VERSION = '1';
+const SCHEMA_VERSION = 2;
 
 function db_config(): array
 {
@@ -125,20 +125,33 @@ function setting_set(string $name, string $value): void
 
 function db_migrate(PDO $pdo, string $driver): void
 {
+    $version = 0;
     try {
-        $version = $pdo->query("SELECT value FROM settings WHERE name = 'schema_version'")->fetchColumn();
-        if ($version === SCHEMA_VERSION) {
-            return;
-        }
+        $version = (int) $pdo->query("SELECT value FROM settings WHERE name = 'schema_version'")->fetchColumn();
     } catch (PDOException) {
         // Tables do not exist yet.
     }
+    if ($version >= SCHEMA_VERSION) {
+        return;
+    }
 
     $mysql = $driver === 'mysql';
-    $pk = $mysql ? 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT';
-    $fk = $mysql ? 'INT UNSIGNED' : 'INTEGER';
-    $tail = $mysql ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
+    $types = [
+        'pk' => $mysql ? 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY' : 'INTEGER PRIMARY KEY AUTOINCREMENT',
+        'fk' => $mysql ? 'INT UNSIGNED' : 'INTEGER',
+        'tail' => $mysql ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '',
+    ];
 
+    for ($step = $version + 1; $step <= SCHEMA_VERSION; $step++) {
+        ('db_migration_' . $step)($pdo, $types);
+        $pdo->prepare('DELETE FROM settings WHERE name = ?')->execute(['schema_version']);
+        $pdo->prepare('INSERT INTO settings (name, value) VALUES (?, ?)')->execute(['schema_version', (string) $step]);
+    }
+}
+
+function db_migration_1(PDO $pdo, array $types): void
+{
+    ['pk' => $pk, 'fk' => $fk, 'tail' => $tail] = $types;
     $tables = [
         "CREATE TABLE IF NOT EXISTS settings (
             name VARCHAR(64) NOT NULL PRIMARY KEY,
@@ -214,8 +227,73 @@ function db_migrate(PDO $pdo, string $driver): void
     $pdo->beginTransaction();
     try {
         db_seed($pdo);
-        $stmt = $pdo->prepare('INSERT INTO settings (name, value) VALUES (?, ?)');
-        $stmt->execute(['schema_version', SCHEMA_VERSION]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+}
+
+function db_migration_2(PDO $pdo, array $types): void
+{
+    ['pk' => $pk, 'tail' => $tail] = $types;
+
+    $tables = [
+        "CREATE TABLE IF NOT EXISTS news (
+            id $pk,
+            title VARCHAR(255) NOT NULL,
+            excerpt VARCHAR(500) NOT NULL DEFAULT '',
+            body TEXT NOT NULL,
+            image VARCHAR(255) NULL,
+            published_at VARCHAR(10) NOT NULL,
+            is_active SMALLINT NOT NULL DEFAULT 1,
+            sort_order INT NOT NULL DEFAULT 0
+        )",
+        "CREATE TABLE IF NOT EXISTS teachers (
+            id $pk,
+            name VARCHAR(255) NOT NULL,
+            role VARCHAR(255) NOT NULL DEFAULT '',
+            bio TEXT NOT NULL,
+            photo VARCHAR(255) NULL,
+            sort_order INT NOT NULL DEFAULT 0,
+            is_active SMALLINT NOT NULL DEFAULT 1
+        )",
+        "CREATE TABLE IF NOT EXISTS faq (
+            id $pk,
+            question VARCHAR(500) NOT NULL,
+            answer TEXT NOT NULL,
+            sort_order INT NOT NULL DEFAULT 0,
+            is_active SMALLINT NOT NULL DEFAULT 1
+        )",
+        "CREATE TABLE IF NOT EXISTS gallery (
+            id $pk,
+            image VARCHAR(255) NOT NULL,
+            caption VARCHAR(255) NOT NULL DEFAULT '',
+            sort_order INT NOT NULL DEFAULT 0,
+            is_active SMALLINT NOT NULL DEFAULT 1,
+            created_at VARCHAR(19) NOT NULL
+        )",
+    ];
+    foreach ($tables as $sql) {
+        $pdo->exec($sql . $tail);
+    }
+    $pdo->exec('ALTER TABLE applications ADD COLUMN consent_at VARCHAR(19) NULL');
+
+    $seed = require __DIR__ . '/seed.php';
+    $pdo->beginTransaction();
+    try {
+        $exists = $pdo->prepare('SELECT COUNT(*) FROM settings WHERE name = ?');
+        $insert = $pdo->prepare('INSERT INTO settings (name, value) VALUES (?, ?)');
+        foreach ($seed['settings_v2'] as $name => $value) {
+            $exists->execute([$name]);
+            if (!(int) $exists->fetchColumn()) {
+                $insert->execute([$name, (string) $value]);
+            }
+        }
+        $stmt = $pdo->prepare('INSERT INTO faq (question, answer, sort_order) VALUES (?, ?, ?)');
+        foreach ($seed['faq'] as $i => [$q, $a]) {
+            $stmt->execute([$q, $a, ($i + 1) * 10]);
+        }
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
