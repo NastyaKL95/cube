@@ -3,6 +3,30 @@ declare(strict_types=1);
 $current = 'home';
 $page_title = 'ИТ-Куб Чита — Центр цифрового образования детей';
 $page_description = 'Официальный сайт ИТ-Куб Чита: направления обучения, расписание занятий, хакатоны, мастер-классы и запись в группы.';
+require_once __DIR__ . '/includes/config.php';
+$canonical = site_url();
+$json_ld = [
+    '@context' => 'https://schema.org',
+    '@type' => 'EducationalOrganization',
+    'name' => $config['site_name'],
+    'description' => $page_description,
+    'url' => site_url(),
+    'logo' => site_url('assets/img/favicon.svg'),
+    'image' => site_url('assets/img/og-image.png'),
+    'telephone' => $config['phone'],
+    'email' => $config['email'],
+    'address' => [
+        '@type' => 'PostalAddress',
+        'streetAddress' => $config['address'],
+        'addressLocality' => 'Чита',
+        'addressCountry' => 'RU',
+    ],
+    'parentOrganization' => ['@type' => 'Organization', 'name' => $config['org_name'] ?? ''],
+    'sameAs' => array_values(array_filter([$config['vk_url'] ?? ''])),
+];
+$latest_news = get_news(3);
+$latest_photos = get_gallery(5);
+$faq = get_faq();
 require __DIR__ . '/includes/header.php';
 ?>
 
@@ -127,6 +151,60 @@ require __DIR__ . '/includes/header.php';
         </div>
     </div>
 </section>
+
+<?php if ($latest_news): ?>
+<section class="section">
+    <div class="container">
+        <div class="section-head section-head-row" data-reveal>
+            <div>
+                <span class="eyebrow">Новости</span>
+                <h2>Что происходит в центре</h2>
+            </div>
+            <a class="btn btn-outline btn-sm" href="<?= e($config['base']) ?>/news.php">Все новости</a>
+        </div>
+        <div class="news-grid">
+            <?php foreach ($latest_news as $n): ?>
+                <?php require __DIR__ . '/includes/partials/news-card.php'; ?>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
+
+<?php if ($latest_photos): ?>
+<section class="section">
+    <div class="container">
+        <div class="section-head section-head-row" data-reveal>
+            <div>
+                <span class="eyebrow">Жизнь центра</span>
+                <h2>Как это выглядит</h2>
+            </div>
+            <a class="btn btn-outline btn-sm" href="<?= e($config['base']) ?>/gallery.php">Вся галерея</a>
+        </div>
+        <?php $photos = $latest_photos; $gallery_class = 'gallery-preview'; require __DIR__ . '/includes/partials/gallery-grid.php'; ?>
+    </div>
+</section>
+<?php endif; ?>
+
+<?php if ($faq): ?>
+<section class="section" id="faq">
+    <div class="container split">
+        <div class="section-head" data-reveal>
+            <span class="eyebrow">Вопросы</span>
+            <h2>Частые вопросы родителей</h2>
+            <p class="section-note">Не нашли ответ? Позвоните <a href="<?= e($config['phone_href']) ?>"><?= e($config['phone']) ?></a><?php if (!empty($config['vk_url'])): ?> или напишите нам <a href="<?= e($config['vk_url']) ?>" target="_blank" rel="noopener">ВКонтакте</a><?php endif; ?>.</p>
+        </div>
+        <div class="faq-list" data-reveal>
+            <?php foreach ($faq as $i => $q): ?>
+                <details class="faq-item"<?= $i === 0 ? ' open' : '' ?>>
+                    <summary><?= e($q['question']) ?><span class="faq-plus" aria-hidden="true"></span></summary>
+                    <div class="faq-answer"><?= paragraphs($q['answer']) ?></div>
+                </details>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</section>
+<?php endif; ?>
 
 <section class="section">
     <div class="container">

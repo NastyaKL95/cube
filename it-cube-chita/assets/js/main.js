@@ -86,4 +86,59 @@
       scene.style.transform = '';
     });
   }
+
+  document.querySelectorAll('[data-lightbox]').forEach((grid) => {
+    const items = Array.from(grid.querySelectorAll('a.gallery-item'));
+    if (!items.length || typeof HTMLDialogElement !== 'function') return;
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'lightbox';
+    dialog.innerHTML = `
+      <figure><img alt=""><figcaption></figcaption></figure>
+      <button class="lightbox-btn lightbox-close" type="button" aria-label="Закрыть">×</button>
+      <button class="lightbox-btn lightbox-prev" type="button" aria-label="Предыдущее фото">‹</button>
+      <button class="lightbox-btn lightbox-next" type="button" aria-label="Следующее фото">›</button>
+      <span class="lightbox-count"></span>`;
+    document.body.appendChild(dialog);
+    const img = dialog.querySelector('img');
+    const caption = dialog.querySelector('figcaption');
+    const count = dialog.querySelector('.lightbox-count');
+    let current = 0;
+
+    const show = (index) => {
+      current = (index + items.length) % items.length;
+      const item = items[current];
+      img.src = item.href;
+      img.alt = item.querySelector('img')?.alt || '';
+      caption.textContent = item.dataset.caption || '';
+      caption.hidden = !item.dataset.caption;
+      count.textContent = items.length > 1 ? `${current + 1} / ${items.length}` : '';
+    };
+
+    items.forEach((item, i) => item.addEventListener('click', (event) => {
+      event.preventDefault();
+      show(i);
+      dialog.showModal();
+    }));
+    dialog.querySelector('.lightbox-close').addEventListener('click', () => dialog.close());
+    dialog.querySelector('.lightbox-prev').addEventListener('click', () => show(current - 1));
+    dialog.querySelector('.lightbox-next').addEventListener('click', () => show(current + 1));
+    dialog.querySelector('.lightbox-prev').hidden = dialog.querySelector('.lightbox-next').hidden = items.length < 2;
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog || event.target.tagName === 'FIGURE') dialog.close();
+    });
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') show(current + 1);
+      if (event.key === 'ArrowLeft') show(current - 1);
+    });
+
+    let startX = null;
+    dialog.addEventListener('touchstart', (event) => { startX = event.touches[0].clientX; }, { passive: true });
+    dialog.addEventListener('touchend', (event) => {
+      if (startX === null) return;
+      const dx = event.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+      startX = null;
+    });
+  });
 })();
