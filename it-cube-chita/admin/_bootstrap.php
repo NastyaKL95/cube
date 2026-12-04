@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/config.php';
+require_once dirname(__DIR__) . '/includes/uploads.php';
 
 session_name('itcube_admin');
 session_set_cookie_params([
@@ -66,6 +67,12 @@ function csrf_field(): string
 
 function require_post_csrf(): void
 {
+    // PHP drops the whole body (including the token) when it exceeds post_max_size.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST && !$_FILES && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        flash('Файлы слишком большие для сервера (лимит ' . ini_get('post_max_size') . '). Загрузите меньше фото за раз.', 'error');
+        header('Location: ' . ($_SERVER['REQUEST_URI'] ?? admin_url()), true, 303);
+        exit;
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals(csrf_token(), (string) ($_POST['_csrf'] ?? ''))) {
         http_response_code(400);
         exit('Неверный запрос. Обновите страницу и попробуйте снова.');
@@ -181,4 +188,47 @@ function format_dt(?string $value): string
     }
     $ts = strtotime($value);
     return $ts ? date('d.m.Y H:i', $ts) : $value;
+}
+
+function image_field(string $label, string $name, ?string $current, string $hint = 'JPG, PNG или WebP до 10 МБ. Изображение будет уменьшено и сжато автоматически.'): string
+{
+    $html = '<div class="field image-field"><span>' . e($label) . '</span><div class="image-field-row">';
+    if ($current) {
+        $html .= '<img class="image-preview" src="' . e(upload_url($current)) . '" alt="">';
+    } else {
+        $html .= '<span class="image-preview is-empty">' . icon('image') . '</span>';
+    }
+    $html .= '<div class="image-field-controls"><input type="file" name="' . e($name) . '" accept="image/jpeg,image/png,image/webp">';
+    if ($current) {
+        $html .= checkbox_field('Удалить изображение', $name . '_remove', false);
+    }
+    return $html . '<small class="field-hint">' . e($hint) . '</small></div></div></div>';
+}
+
+/**
+ * Applies an image_field() submission and saves the record via $save(?string $image).
+ * The replaced file is deleted only after a successful save; a new file is discarded if saving fails.
+ *
+ * @throws UploadException on an invalid upload
+ */
+function save_with_image(string $name, ?string $current, callable $save, int $maxSide = 1600): void
+{
+    $new = $current;
+    $files = uploaded_files($name);
+    if ($files) {
+        $new = store_image($files[0], $maxSide);
+    } elseif ($current && isset($_POST[$name . '_remove'])) {
+        $new = null;
+    }
+    try {
+        $save($new);
+    } catch (Throwable $ex) {
+        if ($new !== $current) {
+            delete_upload($new);
+        }
+        throw $ex;
+    }
+    if ($new !== $current) {
+        delete_upload($current);
+    }
 }

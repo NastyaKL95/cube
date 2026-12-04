@@ -12,6 +12,10 @@ function admin_header(string $title, string $active = '', bool $bare = false): v
         'programs' => ['Направления', 'programs.php', 'model3d'],
         'schedule' => ['Расписание', 'schedule.php', 'clock'],
         'events' => ['События', 'events.php', 'zap'],
+        'news' => ['Новости', 'news.php', 'news'],
+        'gallery' => ['Фотогалерея', 'gallery.php', 'image'],
+        'teachers' => ['Педагоги', 'teachers.php', 'users'],
+        'faq' => ['Вопросы', 'faq.php', 'help'],
         'settings' => ['Настройки', 'settings.php', 'shield'],
     ];
     ?>
@@ -23,9 +27,7 @@ function admin_header(string $title, string $active = '', bool $bare = false): v
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#07060d">
     <title><?= e($title) ?> — Админ-панель ИТ-Куб</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&family=Unbounded:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/fonts.css">
     <link rel="icon" href="<?= e($config['base']) ?>/assets/img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/style.css">
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/admin.css">

@@ -14,6 +14,8 @@ $stats = [
     ['Направлений', (int) db_value('SELECT COUNT(*) FROM programs WHERE is_active = 1'), 'programs.php', 'model3d'],
     ['Курсов в расписании', (int) db_value('SELECT COUNT(*) FROM schedule_items WHERE is_active = 1'), 'schedule.php', 'clock'],
     ['Событий', (int) db_value('SELECT COUNT(*) FROM events WHERE is_active = 1'), 'events.php', 'zap'],
+    ['Новостей', (int) db_value('SELECT COUNT(*) FROM news WHERE is_active = 1'), 'news.php', 'news'],
+    ['Фото в галерее', (int) db_value('SELECT COUNT(*) FROM gallery WHERE is_active = 1'), 'gallery.php', 'image'],
 ];
 
 admin_header('Обзор', 'index');

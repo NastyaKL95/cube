@@ -49,9 +49,9 @@ if (isset($_GET['export'])) {
     header('Content-Disposition: attachment; filename="zayavki-' . date('Y-m-d') . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['№', 'Дата', 'Имя', 'Телефон', 'Направление', 'Комментарий', 'Статус', 'Заметка'], ';');
+    fputcsv($out, ['№', 'Дата', 'Имя', 'Телефон', 'Направление', 'Комментарий', 'Статус', 'Заметка', 'Согласие на ПДн'], ';');
     foreach ($rows as $r) {
-        $cells = [$r['id'], format_dt($r['created_at']), $r['name'], $r['phone'], $r['program'], $r['message'], APP_STATUSES[$r['status']] ?? $r['status'], $r['admin_note']];
+        $cells = [$r['id'], format_dt($r['created_at']), $r['name'], $r['phone'], $r['program'], $r['message'], APP_STATUSES[$r['status']] ?? $r['status'], $r['admin_note'], format_dt($r['consent_at'] ?? null)];
         // Prevent spreadsheet formula injection from user-submitted values.
         $cells = array_map(static fn($v): string => preg_match('/^[=+\-@\t\r]/', (string) $v) ? "'" . $v : (string) $v, $cells);
         fputcsv($out, $cells, ';');
@@ -106,6 +106,7 @@ admin_header('Заявки', 'applications');
                         <a href="tel:<?= e(preg_replace('/[^\d+]/', '', $app['phone'])) ?>"><?= icon('phone') ?><?= e($app['phone']) ?></a>
                         <span><?= icon('model3d') ?><?= e($app['program'] ?? 'Не выбрано') ?></span>
                         <span><?= icon('clock') ?><?= e(format_dt($app['created_at'])) ?></span>
+                        <?php if (!empty($app['consent_at'])): ?><span title="Согласие на обработку ПДн: <?= e(format_dt($app['consent_at'])) ?>"><?= icon('shield') ?>Согласие</span><?php endif; ?>
                         <span class="muted">№<?= (int) $app['id'] ?></span>
                     </div>
                     <?php if ($app['message']): ?><p class="app-message"><?= nl2br(e($app['message'])) ?></p><?php endif; ?>
