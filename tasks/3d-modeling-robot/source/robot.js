@@ -1,44 +1,98 @@
-// Reference model for the "Robot Kubik" assignment.
-// Units: millimetres. Y is up, the robot faces +Z, X is its right-to-left width axis.
+// Reference model for the "Robot Kubik" assignment (version 2: tracks, booleans, jointed arms).
+// Units: millimetres. Y is up, the robot faces +Z, X is the width axis.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg';
 
 export const PARTS = {
-  chassis: { w: 70, h: 10, d: 50, r: 3, y0: 8 },
-  wheel: { r: 10, w: 8, x: 39, z: 15 },
-  hub: { r: 4, w: 2 },
-  body: { w: 56, h: 46, d: 40, r: 6 },
-  screen: { w: 36, h: 24, d: 2, r: 2, y: 44 },
-  neck: { r: 6, h: 6 },
-  head: { w: 48, h: 32, d: 36, r: 5 },
-  eye: { r: 5, d: 2, x: 10, y: 88 },
-  pupil: { r: 2.5, d: 1 },
-  ear: { r: 5, w: 4 },
-  antenna: { r: 1.5, h: 14, ball: 4 },
-  shoulder: { r: 7, x: 33, y: 56 },
-  arm: { r: 4.5, yBottom: 30 },
-  hand: { r: 6 },
+  track: { x: 34, w: 12, len: 64, h: 22, belt: 3, treads: 24, tread: { t: 2, l: 3 } },
+  idler: { r: 6, w: 8, z: 21 },
+  roller: { r: 4, w: 8, z: 7 },
+  hubCap: { r: 2.5, w: 3.5 },
+  hull: { w: 56, d: 56, y0: 6, y1: 22, chamfer: 6 },
+  torso: { w: 54, h: 46, d: 40, r: 6 },
+  screen: { w: 32, h: 22, depth: 2, y: 47 },
+  vent: { w: 2.5, h: 18, depth: 1.5, z: [-13.5, -9.5, -5.5], y: 45 },
+  collar: { r: 9, h: 2 },
+  neck: { r: 6, h: 4 },
+  head: { w: 50, h: 34, d: 38, r: 6 },
+  eye: { bezel: 7, lens: 5, x: 11, y: 95, out: 1.5 },
+  mouth: { slots: 5, w: 2.5, h: 8, step: 5, depth: 2, y: 81 },
+  ear: { r: 6, w: 4, y: 92 },
+  antenna: { baseR: 4, baseH: 3, rodR: 1, rodH: 20, ring: { R: 2.2, tube: 0.7, y: [2, 4.5, 7] }, ball: 3.5 },
+  shoulder: { r: 7, x: 32, y: 58 },
+  upperArm: { r: 4 },
+  elbow: { r: 5, y: 40 },
+  forearm: { r: 4, len: 16 },
+  wrist: { r: 5, len: 3 },
+  finger: { w: 2.5, h: 3, len: 11, gap: 2.5, angle: 14 },
 };
 
 const P = PARTS;
-export const LEVELS = {
-  chassisTop: P.chassis.y0 + P.chassis.h, // 18
-  bodyTop: P.chassis.y0 + P.chassis.h + P.body.h, // 64
-  headBottom: P.chassis.y0 + P.chassis.h + P.body.h + P.neck.h, // 70
-  headTop: P.chassis.y0 + P.chassis.h + P.body.h + P.neck.h + P.head.h, // 102
-};
-LEVELS.antennaTop = LEVELS.headTop + P.antenna.h; // 116
-LEVELS.ballCenter = LEVELS.antennaTop + P.antenna.ball; // 120
-LEVELS.total = LEVELS.ballCenter + P.antenna.ball; // 124
-LEVELS.headCenter = (LEVELS.headBottom + LEVELS.headTop) / 2; // 86
-LEVELS.hubOuter = P.wheel.x + P.wheel.w / 2 + P.hub.w; // 45
+const L = {};
+L.trackTop = P.track.h; // 22
+L.torsoBottom = P.hull.y1; // 22
+L.torsoTop = L.torsoBottom + P.torso.h; // 68
+L.neckTop = L.torsoTop + P.collar.h + P.neck.h; // 74
+L.headTop = L.neckTop + P.head.h; // 108
+L.headCenter = (L.neckTop + L.headTop) / 2; // 91
+L.antennaBaseTop = L.headTop + P.antenna.baseH; // 111
+L.rodTop = L.antennaBaseTop + P.antenna.rodH; // 131
+L.ballCenter = L.rodTop + P.antenna.ball; // 134.5
+L.total = L.ballCenter + P.antenna.ball; // 138
+L.trackOuter = P.track.x + P.track.w / 2; // 40
+L.trackCenter = P.track.h / 2; // 11: axis height of the idlers
+L.beltOuter = L.trackCenter - P.track.tread.t; // 9: belt radius without treads
+L.beltInner = L.beltOuter - P.track.belt; // 6
+L.idlerFace = P.track.x + P.idler.w / 2; // 38
+L.hubOuter = L.idlerFace + P.hubCap.w; // 41.5
+L.wristEnd = P.forearm.len + P.wrist.len; // 19
+L.fingerTip = L.wristEnd + P.finger.len * Math.cos(P.finger.angle * Math.PI / 180); // ≈29.7
+export const LEVELS = L;
+
+const evaluator = new Evaluator();
+evaluator.attributes = ['position', 'normal'];
+
+function subtract(baseGeo, cutters) {
+  let result = new Brush(baseGeo);
+  result.updateMatrixWorld();
+  for (const c of cutters) {
+    c.updateMatrixWorld();
+    result = evaluator.evaluate(result, c, SUBTRACTION);
+  }
+  return result.geometry;
+}
+
+function cutterBox(w, h, d, x, y, z) {
+  const b = new Brush(new THREE.BoxGeometry(w, h, d));
+  b.position.set(x, y, z);
+  return b;
+}
+
+// Stadium (rounded slot) in the Z–Y plane: centres at z = ±c, height 2r, centred at y = cy.
+function stadium(c, r, cy, path = new THREE.Shape()) {
+  path.moveTo(-c, cy - r);
+  path.lineTo(c, cy - r);
+  path.absarc(c, cy, r, -Math.PI / 2, Math.PI / 2, false);
+  path.lineTo(-c, cy + r);
+  path.absarc(-c, cy, r, Math.PI / 2, Math.PI * 1.5, false);
+  return path;
+}
+
+// Extrudes a Z–Y profile along X, centred on x0.
+function extrudeX(shape, width, x0) {
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false, curveSegments: 48 });
+  geo.rotateY(-Math.PI / 2);
+  geo.translate(x0 + width / 2, 0, 0);
+  return geo;
+}
 
 /**
- * @param {Record<string, THREE.Material>} m materials: shell, accent, dark, rubber, metal, screen, glow, eye
+ * @param {Record<string, THREE.Material|null>} m shell, accent, dark, rubber, metal, screen, glow, eye
  */
 export function buildRobot(m) {
   const g = new THREE.Group();
-  const add = (geo, mat, x, y, z, rot) => {
+  const add = (geo, mat, x = 0, y = 0, z = 0, rot) => {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, y, z);
     if (rot) mesh.rotation.set(...rot);
@@ -48,51 +102,105 @@ export function buildRobot(m) {
   };
   const rbox = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 6, r);
   const cyl = (r, h, seg = 64) => new THREE.CylinderGeometry(r, r, h, seg);
+  const sphere = (r) => new THREE.SphereGeometry(r, 48, 24);
   const alongX = [0, 0, Math.PI / 2];
   const alongZ = [Math.PI / 2, 0, 0];
 
-  const c = P.chassis;
-  add(rbox(c.w, c.h, c.d, c.r), m.dark, 0, c.y0 + c.h / 2, 0);
-
+  // Tracks: belt profile = outer stadium minus inner stadium, treads arrayed along the outer path.
+  const t = P.track;
+  const cy = L.trackCenter, rOut = L.beltOuter, rIn = L.beltInner, c = t.len / 2 - cy;
   for (const sx of [-1, 1]) {
+    const x = sx * t.x;
+    const belt = stadium(c, rOut, cy);
+    belt.holes.push(stadium(c, rIn, cy, new THREE.Path()));
+    add(extrudeX(belt, t.w, x), m.rubber);
+    const outline = stadium(c, rOut + t.tread.t / 2, cy);
+    const pts = outline.getSpacedPoints(t.treads);
+    for (let i = 0; i < t.treads; i++) {
+      const p = pts[i], q = pts[i + 1];
+      const angle = Math.atan2(q.y - p.y, q.x - p.x);
+      const tread = add(new THREE.BoxGeometry(t.w, t.tread.t, t.tread.l), m.rubber, x, (p.y + q.y) / 2, (p.x + q.x) / 2);
+      tread.rotation.x = -angle;
+    }
     for (const sz of [-1, 1]) {
-      add(cyl(P.wheel.r, P.wheel.w), m.rubber, sx * P.wheel.x, P.wheel.r, sz * P.wheel.z, alongX);
-      add(cyl(P.hub.r, P.hub.w), m.metal, sx * (P.wheel.x + P.wheel.w / 2 + P.hub.w / 2), P.wheel.r, sz * P.wheel.z, alongX);
+      add(cyl(P.idler.r, P.idler.w), m.metal, x, cy, sz * P.idler.z, alongX);
+      add(cyl(P.hubCap.r, P.hubCap.w), m.dark, sx * (L.idlerFace + P.hubCap.w / 2), cy, sz * P.idler.z, alongX);
+      add(cyl(P.roller.r, P.roller.w), m.metal, x, cy - rIn + P.roller.r, sz * P.roller.z, alongX);
     }
   }
 
-  const b = P.body;
-  add(rbox(b.w, b.h, b.d, b.r), m.shell, 0, LEVELS.chassisTop + b.h / 2, 0);
-  const s = P.screen;
-  add(rbox(s.w, s.h, s.d + 2, s.r * 0.75), m.screen, 0, s.y, b.d / 2);
-  if (m.glow) g.add(logo(m, 0, s.y, b.d / 2 + s.d / 2 + 1.05));
+  // Hull: side profile with a chamfered nose, extruded across the width.
+  const h = P.hull, hz = h.d / 2;
+  const hullShape = new THREE.Shape([
+    new THREE.Vector2(-hz, h.y0),
+    new THREE.Vector2(hz - h.chamfer, h.y0),
+    new THREE.Vector2(hz, h.y0 + h.chamfer),
+    new THREE.Vector2(hz, h.y1),
+    new THREE.Vector2(-hz, h.y1),
+  ]);
+  add(extrudeX(hullShape, h.w, 0), m.dark);
 
-  add(cyl(P.neck.r, P.neck.h), m.metal, 0, LEVELS.bodyTop + P.neck.h / 2, 0);
+  // Torso with a recessed screen and side vents (boolean subtraction).
+  const tr = P.torso, sc = P.screen, v = P.vent;
+  const torsoY = L.torsoBottom + tr.h / 2;
+  const cutters = [cutterBox(sc.w, sc.h, sc.depth * 2, 0, sc.y - torsoY, tr.d / 2)];
+  for (const sx of [-1, 1]) for (const z of v.z) cutters.push(cutterBox(v.depth * 2, v.h, v.w, sx * tr.w / 2, v.y - torsoY, z));
+  add(subtract(rbox(tr.w, tr.h, tr.d, tr.r), cutters), m.shell, 0, torsoY, 0);
+  add(new THREE.BoxGeometry(sc.w - 1, sc.h - 1, 0.6), m.screen, 0, sc.y, tr.d / 2 - sc.depth + 0.3);
+  if (m.glow) g.add(logo(m, 0, sc.y, tr.d / 2 - sc.depth + 0.65));
 
-  const h = P.head;
-  add(rbox(h.w, h.h, h.d, h.r), m.accent, 0, LEVELS.headCenter, 0);
+  add(cyl(P.collar.r, P.collar.h), m.metal, 0, L.torsoTop + P.collar.h / 2, 0);
+  add(cyl(P.neck.r, P.neck.h), m.metal, 0, L.torsoTop + P.collar.h + P.neck.h / 2, 0);
+
+  // Head with a mouth grille cut into the front face.
+  const hd = P.head, mo = P.mouth;
+  const mouthCuts = [];
+  for (let i = 0; i < mo.slots; i++) {
+    mouthCuts.push(cutterBox(mo.w, mo.h, mo.depth * 2, (i - (mo.slots - 1) / 2) * mo.step, mo.y - L.headCenter, hd.d / 2));
+  }
+  add(subtract(rbox(hd.w, hd.h, hd.d, hd.r), mouthCuts), m.accent, 0, L.headCenter, 0);
+  const e = P.eye;
   for (const sx of [-1, 1]) {
-    add(cyl(P.eye.r, P.eye.d + 2), m.dark, sx * P.eye.x, P.eye.y, h.d / 2, alongZ);
-    add(cyl(P.pupil.r, P.pupil.d + 2), m.eye, sx * P.eye.x, P.eye.y, h.d / 2 + 1, alongZ);
-    add(cyl(P.ear.r, P.ear.w), m.metal, sx * (h.w / 2 + P.ear.w / 2), LEVELS.headCenter, 0, alongX);
+    add(cyl(e.bezel, 3), m.metal, sx * e.x, e.y, hd.d / 2 + e.out - 1.5, alongZ);
+    add(cyl(e.lens, 3), m.eye, sx * e.x, e.y, hd.d / 2 + e.out + 1 - 1.5, alongZ);
+    add(cyl(P.ear.r, P.ear.w), m.metal, sx * (hd.w / 2 + P.ear.w / 2), P.ear.y, 0, alongX);
+    add(cyl(P.ear.r / 2, 1), m.eye, sx * (hd.w / 2 + P.ear.w + 0.5), P.ear.y, 0, alongX);
   }
 
-  add(cyl(P.antenna.r, P.antenna.h, 24), m.metal, 0, LEVELS.headTop + P.antenna.h / 2, 0);
-  add(new THREE.SphereGeometry(P.antenna.ball, 48, 24), m.eye, 0, LEVELS.ballCenter, 0);
+  // Antenna with a spring of three rings.
+  const a = P.antenna;
+  add(cyl(a.baseR, a.baseH), m.metal, 0, L.headTop + a.baseH / 2, 0);
+  add(cyl(a.rodR, a.rodH, 24), m.metal, 0, L.antennaBaseTop + a.rodH / 2, 0);
+  for (const dy of a.ring.y) add(new THREE.TorusGeometry(a.ring.R, a.ring.tube, 16, 48), m.metal, 0, L.antennaBaseTop + dy, 0, [Math.PI / 2, 0, 0]);
+  add(sphere(a.ball), m.eye, 0, L.ballCenter, 0);
 
+  // Arms: shoulder → upper arm → elbow → forearm pointing forward → wrist → two-finger claw.
+  const f = P.finger;
   for (const sx of [-1, 1]) {
     const x = sx * P.shoulder.x;
-    add(new THREE.SphereGeometry(P.shoulder.r, 48, 24), m.accent, x, P.shoulder.y, 0);
-    const len = P.shoulder.y - P.arm.yBottom;
-    add(cyl(P.arm.r, len), m.shell, x, P.arm.yBottom + len / 2, 0);
-    add(new THREE.SphereGeometry(P.hand.r, 48, 24), m.dark, x, P.arm.yBottom, 0);
+    add(sphere(P.shoulder.r), m.accent, x, P.shoulder.y, 0);
+    const upper = P.shoulder.y - P.elbow.y;
+    add(cyl(P.upperArm.r, upper), m.shell, x, P.elbow.y + upper / 2, 0);
+    add(sphere(P.elbow.r), m.accent, x, P.elbow.y, 0);
+    add(cyl(P.forearm.r, P.forearm.len), m.shell, x, P.elbow.y, P.forearm.len / 2, alongZ);
+    add(cyl(P.wrist.r, P.wrist.len), m.dark, x, P.elbow.y, P.forearm.len + P.wrist.len / 2, alongZ);
+    for (const side of [-1, 1]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x + side * f.gap, P.elbow.y, L.wristEnd);
+      pivot.rotation.y = side * f.angle * Math.PI / 180;
+      const finger = new THREE.Mesh(new RoundedBoxGeometry(f.w, f.h, f.len, 3, 0.6), m.dark);
+      finger.position.z = f.len / 2;
+      finger.castShadow = finger.receiveShadow = true;
+      pivot.add(finger);
+      g.add(pivot);
+    }
   }
   return g;
 }
 
 // IT-Cube logo on the chest screen (bonus detail): three rhombi of the isometric cube.
 function logo(m, cx, cy, z) {
-  const k = 0.32;
+  const k = 0.3;
   const shape = (pts) => {
     const sh = new THREE.Shape();
     pts.forEach(([x, y], i) => (i ? sh.lineTo : sh.moveTo).call(sh, (x - 32) * k, (32 - y) * k));

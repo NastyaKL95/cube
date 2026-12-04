@@ -1,14 +1,15 @@
-// Regenerates img/side.png, img/top.png and img/render.png from robot.js.
-// Usage (from this folder): npm i --no-save playwright three@0.160.0 && npx playwright install chromium && node generate.mjs
+// Regenerates img/side.png, img/front.png, img/top.png and img/render.png from robot.js.
+// Usage (from this folder):
+//   npm i --no-save playwright three@0.160.0 three-mesh-bvh@0.7.3 three-bvh-csg@0.0.16
+//   npx playwright install chromium && node generate.mjs
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const threeRoot = join(dirname(createRequire(import.meta.url).resolve('three')), '..');
+const modules = join(here, 'node_modules');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript' };
 
 const server = createServer(async (req, res) => {
@@ -26,20 +27,22 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const port = server.address().port;
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage();
-// Serve three.js from node_modules instead of the CDN in the import map.
-await page.route('https://unpkg.com/three@0.160.0/**', async (route) => {
-  const rel = new URL(route.request().url()).pathname.replace('/three@0.160.0/', '');
-  route.fulfill({ body: await readFile(join(threeRoot, rel)), contentType: 'text/javascript' });
-});
-page.on('pageerror', (e) => console.error('page error:', e.message));
-
-for (const view of ['side', 'top', 'render']) {
+// Drawings are captured at 2× for crisp print; the render is already large.
+const jobs = [['side', 2], ['front', 2], ['top', 2], ['render', 1]];
+for (const [view, scale] of jobs) {
+  const page = await browser.newPage({ deviceScaleFactor: scale });
+  // Serve the import-map packages (unpkg.com/<name>@<version>/<file>) from node_modules.
+  await page.route('https://unpkg.com/**', async (route) => {
+    const [, name, rel] = new URL(route.request().url()).pathname.match(/^\/([^@/]+)@[^/]+\/(.+)$/);
+    route.fulfill({ body: await readFile(join(modules, name, rel)), contentType: 'text/javascript' });
+  });
+  page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(`http://127.0.0.1:${port}/views.html?view=${view}`);
-  await page.waitForFunction(() => window.__done === true, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__done === true, null, { timeout: 120000 });
   await page.waitForTimeout(300);
   await page.locator('#stage').screenshot({ path: join(here, '..', 'img', `${view}.png`) });
   console.log('saved', view);
+  await page.close();
 }
 
 await browser.close();
