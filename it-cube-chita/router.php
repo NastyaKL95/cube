@@ -21,4 +21,9 @@ if ($path === '/admin' || $path === '/admin/') {
     return true;
 }
 
+if (!is_file(__DIR__ . $path) && !is_file(__DIR__ . rtrim($path, '/') . '/index.php')) {
+    require __DIR__ . '/404.php';
+    return true;
+}
+
 return false;
