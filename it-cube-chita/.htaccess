@@ -1,0 +1,17 @@
+DirectoryIndex index.php
+Options -Indexes
+ErrorDocument 404 /404.php
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(includes|data)(/|$) - [F,L]
+    RewriteRule ^admin/_ - [F,L]
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^uploads/.*\.(php\d?|phtml|phar|pht)$ - [F,L,NC]
+    RewriteRule ^sitemap\.xml$ sitemap.php [L]
+    RewriteRule ^robots\.txt$ robots.php [L]
+</IfModule>
+
+<FilesMatch "\.(sqlite|sqlite3|db|sql|md)$">
+    Require all denied
+</FilesMatch>
