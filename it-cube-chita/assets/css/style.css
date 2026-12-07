@@ -53,7 +53,7 @@
   --slogan-a: rgba(255, 255, 255, 0.14);
   --slogan-b: rgba(255, 255, 255, 0.02);
   --icon-accent: #d8ccff;
-  --logo-top: #fff;
+  --logo-ink: #fff;
   --success-fg: #bbf7d0;
   --error-fg: #fecaca;
   /* Accent-tinted text: color-mix(accent N%, tint) — lighter on dark, darker on light */
@@ -106,7 +106,7 @@
   --slogan-a: rgba(20, 15, 36, 0.12);
   --slogan-b: rgba(20, 15, 36, 0.02);
   --icon-accent: #6d28d9;
-  --logo-top: #c4b5fd;
+  --logo-ink: #1e1b5a;
   --success-fg: #166534;
   --error-fg: #991b1b;
   --tint: #000;
@@ -249,8 +249,12 @@ p {
 }
 
 .logo-mark {
-  width: 34px;
-  height: 34px;
+  flex: none;
+  width: 42px;
+  aspect-ratio: 467 / 510;
+  background: var(--logo-ink);
+  -webkit-mask: url("../img/logo-itcube.png") center / contain no-repeat;
+  mask: url("../img/logo-itcube.png") center / contain no-repeat;
 }
 
 .logo-text {
@@ -1859,10 +1863,6 @@ a.contact-card:hover {
   display: block;
 }
 
-.logo-mark .lm-top {
-  fill: var(--logo-top);
-}
-
 /* ---------- Light theme surfaces ---------- */
 
 [data-theme="light"] .bg-glow {
@@ -2400,8 +2400,7 @@ a.contact-card:hover {
 }
 
 .news-card-placeholder .logo-mark {
-  width: 64px;
-  height: 64px;
+  width: 72px;
 }
 
 .news-card-body {
@@ -2914,5 +2913,40 @@ a.contact-card:hover {
 
   .footer-bottom-links {
     gap: 1rem;
+  }
+}
+
+/* ---------- 404 ---------- */
+
+.not-found {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2rem;
+}
+
+.not-found-robot {
+  width: clamp(150px, 20vw, 250px);
+  height: auto;
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 30px 40px rgba(10, 8, 40, 0.45));
+  animation: float 7s ease-in-out infinite;
+}
+
+.not-found-copy {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 760px) {
+  .not-found {
+    grid-template-columns: 1fr;
+  }
+
+  .not-found-robot {
+    justify-self: center;
+    order: -1;
+    width: 150px;
   }
 }
