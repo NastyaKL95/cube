@@ -1,0 +1,14 @@
+{
+  "name": "IT-Куб Чита",
+  "short_name": "IT-Куб",
+  "description": "Центр цифрового образования детей «IT-Куб» в Чите",
+  "start_url": "./index.php",
+  "display": "standalone",
+  "background_color": "#070a1e",
+  "theme_color": "#070a1e",
+  "lang": "ru",
+  "icons": [
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

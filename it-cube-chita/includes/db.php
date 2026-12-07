@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 function db_config(): array
 {
@@ -298,6 +298,24 @@ function db_migration_2(PDO $pdo, array $types): void
     } catch (Throwable $e) {
         $pdo->rollBack();
         throw $e;
+    }
+}
+
+function db_migration_3(PDO $pdo, array $types): void
+{
+    $columns = [
+        'settings' => ['value'],
+        'programs' => ['title', 'short_text', 'description'],
+        'events' => ['title', 'body'],
+        'news' => ['title', 'excerpt', 'body'],
+        'teachers' => ['role', 'bio'],
+        'faq' => ['question', 'answer'],
+        'gallery' => ['caption'],
+    ];
+    foreach ($columns as $table => $fields) {
+        $set = implode(', ', array_map(static fn(string $c): string => "$c = REPLACE(REPLACE($c, ?, ?), ?, ?)", $fields));
+        $params = array_merge(...array_fill(0, count($fields), ['ИТ-Куб', 'IT-Куб', 'ИТ-КУБ', 'IT-КУБ']));
+        $pdo->prepare("UPDATE $table SET $set")->execute($params);
     }
 }
 

@@ -40,7 +40,7 @@ admin_header('Вход', '', true);
 <div class="auth-card card">
     <?= logo_mark() ?>
     <h1>Вход в админ-панель</h1>
-    <p class="muted">ИТ-Куб Чита — управление сайтом и заявками.</p>
+    <p class="muted">IT-Куб Чита — управление сайтом и заявками.</p>
     <?php if ($error): ?><div class="form-alert is-error"><?= icon('info') ?><?= e($error) ?></div><?php endif; ?>
     <form method="post" class="admin-form">
         <?= csrf_field() ?>

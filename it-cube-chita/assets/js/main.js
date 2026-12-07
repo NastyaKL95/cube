@@ -73,17 +73,22 @@
     });
   });
 
-  const hero = document.querySelector('.hero-panel');
-  const scene = document.querySelector('.cube-scene');
-  if (hero && scene && window.matchMedia('(pointer: fine)').matches) {
+  // Parallax: layers of the hero landscape read --px/--py (−0.5…0.5) and shift by their depth.
+  const hero = document.querySelector('.hero-scene');
+  if (hero && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    hero.querySelectorAll('[data-depth]').forEach((layer) => layer.style.setProperty('--d', layer.dataset.depth));
+    let frame = 0;
     hero.addEventListener('pointermove', (event) => {
-      const rect = hero.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width - 0.5;
-      const y = (event.clientY - rect.top) / rect.height - 0.5;
-      scene.style.transform = `translate3d(${x * 24}px, ${y * 18}px, 0)`;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const rect = hero.getBoundingClientRect();
+        hero.style.setProperty('--px', ((event.clientX - rect.left) / rect.width - 0.5).toFixed(3));
+        hero.style.setProperty('--py', ((event.clientY - rect.top) / rect.height - 0.5).toFixed(3));
+      });
     });
     hero.addEventListener('pointerleave', () => {
-      scene.style.transform = '';
+      hero.style.setProperty('--px', 0);
+      hero.style.setProperty('--py', 0);
     });
   }
 

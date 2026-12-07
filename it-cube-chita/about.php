@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 $current = 'about';
-$page_title = 'О проекте — ИТ-Куб Чита';
-$page_description = 'О проекте ИТ-Куб Чита: национальный проект «Образование», цифровая образовательная среда и центр цифрового образования детей.';
+$page_title = 'О проекте — IT-Куб Чита';
+$page_description = 'О проекте IT-Куб Чита: национальный проект «Образование», цифровая образовательная среда и центр цифрового образования детей.';
 require __DIR__ . '/includes/header.php';
 ?>
 
@@ -38,7 +38,7 @@ require __DIR__ . '/includes/header.php';
     <div class="container">
         <div class="section-head" data-reveal>
             <span class="eyebrow">Три опоры</span>
-            <h2>Как устроены центры «ИТ-Куб»</h2>
+            <h2>Как устроены центры «IT-Куб»</h2>
         </div>
         <div class="pillars">
             <article class="card pillar" data-reveal style="--accent:#3b82f6;">

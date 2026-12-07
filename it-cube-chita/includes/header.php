@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 $current = $current ?? 'home';
 $page_title = $page_title ?? $config['site_name'];
-$page_description = $page_description ?? 'Центр цифрового образования детей «ИТ-Куб» в Чите. Практико-ориентированное освоение IT-навыков, профориентация и современные технологии.';
+$page_description = $page_description ?? 'Центр цифрового образования детей «IT-Куб» в Чите. Практико-ориентированное освоение IT-навыков, профориентация и современные технологии.';
 $page_image = $page_image ?? 'assets/img/og-image.png';
 $page_type = $page_type ?? 'website';
 $canonical = $canonical ?? site_url(ltrim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH), '/'));
@@ -26,9 +26,12 @@ if (!$has_teachers) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#07060d">
+    <meta name="theme-color" content="#070a1e">
     <title><?= e($page_title) ?></title>
     <meta name="description" content="<?= e($page_description) ?>">
+<?php if (!empty($noindex)): ?>
+    <meta name="robots" content="noindex">
+<?php endif; ?>
     <link rel="canonical" href="<?= e($canonical) ?>">
     <meta property="og:type" content="<?= e($page_type) ?>">
     <meta property="og:site_name" content="<?= e($config['site_name']) ?>">
@@ -43,7 +46,10 @@ if (!$has_teachers) {
     <link rel="preload" href="<?= e($config['base']) ?>/assets/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="<?= e($config['base']) ?>/assets/fonts/unbounded-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/fonts.css">
-    <link rel="icon" href="<?= e($config['base']) ?>/assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="<?= e($config['base']) ?>/assets/img/favicon-48.png" sizes="48x48" type="image/png">
+    <link rel="icon" href="<?= e($config['base']) ?>/assets/img/icon-512.png" sizes="512x512" type="image/png">
+    <link rel="apple-touch-icon" href="<?= e($config['base']) ?>/assets/img/apple-touch-icon.png">
+    <link rel="manifest" href="<?= e($config['base']) ?>/site.webmanifest">
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/style.css">
     <?= theme_boot_script() ?>
 <?php if (!empty($json_ld)): ?>
@@ -58,7 +64,7 @@ if (!$has_teachers) {
             <a class="logo" href="<?= e($config['base']) ?>/index.php" aria-label="<?= e($config['site_name']) ?> — на главную">
                 <?= logo_mark() ?>
                 <span class="logo-text">
-                    <strong>ИТ-КУБ</strong>
+                    <strong>IT-КУБ</strong>
                     <small>Чита</small>
                 </span>
             </a>
@@ -71,7 +77,7 @@ if (!$has_teachers) {
             </nav>
             <div class="header-actions">
                 <?= theme_toggle() ?>
-                <a class="btn btn-light btn-sm nav-cta" href="<?= e($config['base']) ?>/contacts.php#apply">Записаться</a>
+                <a class="btn btn-glow btn-sm nav-cta" href="<?= e($config['base']) ?>/contacts.php#apply">Записаться</a>
                 <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Открыть меню">
                     <span></span><span></span>
                 </button>

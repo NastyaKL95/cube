@@ -25,10 +25,12 @@ function admin_header(string $title, string $active = '', bool $bare = false): v
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#07060d">
-    <title><?= e($title) ?> — Админ-панель ИТ-Куб</title>
+    <meta name="theme-color" content="#070a1e">
+    <title><?= e($title) ?> — Админ-панель IT-Куб</title>
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/fonts.css">
-    <link rel="icon" href="<?= e($config['base']) ?>/assets/img/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="<?= e($config['base']) ?>/assets/img/favicon-48.png" sizes="48x48" type="image/png">
+    <link rel="icon" href="<?= e($config['base']) ?>/assets/img/icon-512.png" sizes="512x512" type="image/png">
+    <link rel="apple-touch-icon" href="<?= e($config['base']) ?>/assets/img/apple-touch-icon.png">
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/style.css">
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/admin.css">
     <?= theme_boot_script() ?>
@@ -39,7 +41,7 @@ function admin_header(string $title, string $active = '', bool $bare = false): v
     <aside class="admin-sidebar" id="admin-sidebar">
         <a class="logo" href="<?= e(admin_url('index.php')) ?>">
             <?= logo_mark() ?>
-            <span class="logo-text"><strong>ИТ-КУБ</strong><small>Админка</small></span>
+            <span class="logo-text"><strong>IT-КУБ</strong><small>Админка</small></span>
         </a>
         <nav class="admin-nav">
             <?php foreach ($nav as $key => [$label, $href, $ic]): ?>

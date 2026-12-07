@@ -103,7 +103,7 @@ function icon(string $name, string $class = 'icon'): string
 
 function logo_mark(): string
 {
-    return '<svg class="logo-mark" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ec4899"/></linearGradient><linearGradient id="lg-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs><path class="lm-top" d="M20 3 35 11.5 20 20 5 11.5z" fill="#fff"/><path d="M5 11.5 20 20v17L5 28.5z" fill="url(#lg-b)"/><path d="M35 11.5 20 20v17l15-8.5z" fill="url(#lg-a)"/></svg>';
+    return '<span class="logo-mark" aria-hidden="true"></span>';
 }
 
 function e(?string $value): string
@@ -122,7 +122,7 @@ function theme_boot_script(): string
   function apply(theme) {
     root.setAttribute('data-theme', theme);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#07060d');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#070a1e');
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
       b.setAttribute('aria-label', theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему');
     });

@@ -9,7 +9,7 @@ declare(strict_types=1);
 function notify_new_application(array $app): array
 {
     $lines = [
-        'Новая заявка с сайта ИТ-Куб Чита',
+        'Новая заявка с сайта IT-Куб Чита',
         '',
         'Имя: ' . $app['name'],
         'Телефон: ' . $app['phone'],
@@ -47,7 +47,7 @@ function notify_send(string $text, string $subject): array
     if ($emails) {
         $host = preg_replace('/[^A-Za-z0-9.\-]/', '', (string) parse_url(site_url(), PHP_URL_HOST)) ?: 'localhost';
         $headers = implode("\r\n", [
-            'From: =?UTF-8?B?' . base64_encode('Сайт ИТ-Куб Чита') . '?= <noreply@' . $host . '>',
+            'From: =?UTF-8?B?' . base64_encode('Сайт IT-Куб Чита') . '?= <noreply@' . $host . '>',
             'MIME-Version: 1.0',
             'Content-Type: text/plain; charset=UTF-8',
             'Content-Transfer-Encoding: 8bit',

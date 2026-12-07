@@ -12,7 +12,7 @@ if (isset($_GET['id'])) {
 }
 
 if ($item) {
-    $page_title = $item['title'] . ' — ИТ-Куб Чита';
+    $page_title = $item['title'] . ' — IT-Куб Чита';
     $page_description = $item['excerpt'] ?: text_limit(preg_replace('/\s+/', ' ', $item['body']), 180);
     $page_type = 'article';
     $canonical = site_url('news.php?id=' . (int) $item['id']);
@@ -20,8 +20,8 @@ if ($item) {
         $page_image = $item['image'];
     }
 } else {
-    $page_title = 'Новости — ИТ-Куб Чита';
-    $page_description = 'Новости и анонсы центра «ИТ-Куб» в Чите: наборы в группы, хакатоны, мастер-классы и достижения учеников.';
+    $page_title = 'Новости — IT-Куб Чита';
+    $page_description = 'Новости и анонсы центра «IT-Куб» в Чите: наборы в группы, хакатоны, мастер-классы и достижения учеников.';
     $canonical = site_url('news.php');
 }
 
@@ -68,7 +68,7 @@ require __DIR__ . '/includes/header.php';
     <div class="container">
         <div class="page-hero-panel" data-reveal>
             <span class="eyebrow">Новости</span>
-            <h1>Жизнь <span class="text-gradient">ИТ-Куба</span></h1>
+            <h1>Жизнь <span class="text-gradient">IT-Куба</span></h1>
             <p class="lede">Наборы в группы, хакатоны, мастер-классы и успехи наших учеников.</p>
         </div>
     </div>

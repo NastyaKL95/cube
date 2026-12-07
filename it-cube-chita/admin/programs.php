@@ -120,7 +120,7 @@ if ($editing !== null):
             <span class="tile-icon"><?= icon($row['icon']) ?></span>
             <div class="item-body">
                 <strong><?= e($row['title']) ?></strong>
-                <span class="muted"><?= e($row['partner'] ?? 'ИТ-Куб') ?> · #<?= e($row['slug']) ?><?= $row['is_active'] ? '' : ' · скрыто' ?></span>
+                <span class="muted"><?= e($row['partner'] ?? 'IT-Куб') ?> · #<?= e($row['slug']) ?><?= $row['is_active'] ? '' : ' · скрыто' ?></span>
             </div>
             <div class="row-actions">
                 <a class="btn btn-outline btn-sm" href="?edit=<?= (int) $row['id'] ?>">Изменить</a>

@@ -1,6 +1,6 @@
-# ИТ-Куб Чита — официальный сайт
+# IT-Куб Чита — официальный сайт
 
-PHP-сайт центра цифрового образования детей «ИТ-Куб» в Чите с админ-панелью и базой данных.
+PHP-сайт центра цифрового образования детей «IT-Куб» в Чите с админ-панелью и базой данных.
 
 Требования: PHP 8.1+ с расширением PDO (`pdo_sqlite` или `pdo_mysql`). Желательно расширение GD — с ним загруженные фото уменьшаются и сжимаются в WebP; для уведомлений в Telegram нужен `curl` или `allow_url_fopen`.
 
@@ -64,12 +64,19 @@ location ~ ^/admin/_ { deny all; }
 location ~ ^/uploads/.*\.(php|phtml|phar)$ { deny all; }
 location = /sitemap.xml { rewrite ^ /sitemap.php last; }
 location = /robots.txt { rewrite ^ /robots.php last; }
+error_page 404 /404.php;
 ```
+
+## Логотип и иконки
+
+В шапке, подвале и админке используется эмблема из официального логотипа «IT-Куб» (`assets/img/logo-itcube.png`, белая на прозрачном фоне). Она выводится через CSS-маску и окрашивается переменной `--logo-ink`, поэтому подходит для обеих тем. Иконки сайта: `favicon-48.png`, `apple-touch-icon.png`, `icon-512.png`.
 
 ## Структура
 
 - `index.php`, `about.php`, `programs.php`, `schedule.php`, `teachers.php`, `news.php`, `gallery.php`, `contacts.php`, `privacy.php` — страницы сайта
 - `sitemap.php`, `robots.php` — `sitemap.xml` и `robots.txt`
+- `404.php` — страница «не найдено» (подключена в `.htaccess` и `router.php`)
+- `site.webmanifest` — иконки для «Добавить на главный экран»
 - `admin/` — админ-панель
 - `includes/config.php` — загрузка контента из БД, иконки и общие функции
 - `includes/db.php` — подключение, версионные миграции схемы и первичное заполнение БД
