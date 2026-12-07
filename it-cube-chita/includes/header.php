@@ -26,7 +26,7 @@ if (!$has_teachers) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#07060d">
+    <meta name="theme-color" content="#070a1e">
     <title><?= e($page_title) ?></title>
     <meta name="description" content="<?= e($page_description) ?>">
     <link rel="canonical" href="<?= e($canonical) ?>">
@@ -71,7 +71,7 @@ if (!$has_teachers) {
             </nav>
             <div class="header-actions">
                 <?= theme_toggle() ?>
-                <a class="btn btn-light btn-sm nav-cta" href="<?= e($config['base']) ?>/contacts.php#apply">Записаться</a>
+                <a class="btn btn-glow btn-sm nav-cta" href="<?= e($config['base']) ?>/contacts.php#apply">Записаться</a>
                 <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Открыть меню">
                     <span></span><span></span>
                 </button>

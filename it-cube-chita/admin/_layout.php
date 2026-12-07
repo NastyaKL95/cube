@@ -25,7 +25,7 @@ function admin_header(string $title, string $active = '', bool $bare = false): v
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="theme-color" content="#07060d">
+    <meta name="theme-color" content="#070a1e">
     <title><?= e($title) ?> — Админ-панель ИТ-Куб</title>
     <link rel="stylesheet" href="<?= e($config['base']) ?>/assets/css/fonts.css">
     <link rel="icon" href="<?= e($config['base']) ?>/assets/img/favicon.svg" type="image/svg+xml">

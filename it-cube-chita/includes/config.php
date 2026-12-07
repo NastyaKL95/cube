@@ -122,7 +122,7 @@ function theme_boot_script(): string
   function apply(theme) {
     root.setAttribute('data-theme', theme);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#07060d');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#070a1e');
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
       b.setAttribute('aria-label', theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему');
     });
