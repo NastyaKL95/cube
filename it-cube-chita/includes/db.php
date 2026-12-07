@@ -37,21 +37,71 @@ function db(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ];
 
-    if ($cfg['driver'] === 'mysql') {
-        $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['name']);
-        $pdo = new PDO($dsn, $cfg['user'], $cfg['pass'], $options);
+    try {
+        if ($cfg['driver'] === 'mysql') {
+            $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['name']);
+            $conn = new PDO($dsn, $cfg['user'], $cfg['pass'], $options);
+        } else {
+            $dir = dirname($cfg['path']);
+            if (!is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            $conn = new PDO('sqlite:' . $cfg['path'], null, null, $options);
+            $conn->exec('PRAGMA foreign_keys = ON');
+            try {
+                // WAL needs shared memory, which some shared hostings (network filesystems) lack.
+                $conn->exec('PRAGMA journal_mode = WAL');
+            } catch (PDOException $e) {
+            }
+        }
+        db_migrate($conn, $cfg['driver']);
+    } catch (Throwable $e) {
+        db_unavailable($e, $cfg);
+    }
+    return $pdo = $conn;
+}
+
+function db_unavailable(Throwable $e, array $cfg): void
+{
+    error_log('IT-Cube: database unavailable: ' . $e->getMessage());
+
+    $problems = [];
+    if (!class_exists('PDO')) {
+        $problems[] = 'На хостинге не включено расширение PHP <b>PDO</b>.';
+    } elseif ($cfg['driver'] === 'mysql') {
+        if (!in_array('mysql', PDO::getAvailableDrivers(), true)) {
+            $problems[] = 'Не включено расширение PHP <b>pdo_mysql</b>.';
+        } else {
+            $problems[] = 'Не удалось подключиться к MySQL. Проверьте адрес, имя базы, логин и пароль в <code>includes/db-config.php</code>.';
+        }
     } else {
         $dir = dirname($cfg['path']);
-        if (!is_dir($dir)) {
-            mkdir($dir, 0775, true);
+        if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
+            $problems[] = 'Не включено расширение PHP <b>pdo_sqlite</b>. Включите его в панели хостинга или подключите MySQL (см. README).';
         }
-        $pdo = new PDO('sqlite:' . $cfg['path'], null, null, $options);
-        $pdo->exec('PRAGMA foreign_keys = ON');
-        $pdo->exec('PRAGMA journal_mode = WAL');
+        if (!is_dir($dir)) {
+            $problems[] = 'Нет папки <code>data/</code> рядом с <code>index.php</code>, и PHP не смог её создать. Создайте её вручную.';
+        } elseif (!is_writable($dir)) {
+            $problems[] = 'Папка <code>data/</code> недоступна PHP для записи. Выставьте на неё права 775 (если не поможет — 777).';
+        }
+        if (is_file($cfg['path']) && !is_writable($cfg['path'])) {
+            $problems[] = 'Файл <code>data/itcube.sqlite</code> недоступен для записи. Выставьте на него права 664 (или 666).';
+        }
+    }
+    if (!$problems) {
+        $problems[] = 'Не удалось открыть базу данных. Подробности записаны в журнал ошибок PHP на хостинге.';
     }
 
-    db_migrate($pdo, $cfg['driver']);
-    return $pdo;
+    if (!headers_sent()) {
+        http_response_code(503);
+        header('Content-Type: text/html; charset=UTF-8');
+        header('Retry-After: 300');
+    }
+    echo '<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Сайт настраивается — IT-Куб</title>',
+        '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070a1e;color:#f5f3fc;font:16px/1.6 system-ui,sans-serif}main{max-width:560px;padding:2rem}h1{font-size:1.5rem;margin:0 0 1rem}li{margin:.4rem 0}code{background:rgba(255,255,255,.1);padding:0 .3em;border-radius:4px}p{color:#a7a2bd}</style></head>',
+        '<body><main><h1>Сайт временно недоступен</h1><ul><li>', implode('</li><li>', $problems), '</li></ul>',
+        '<p>После исправления просто обновите страницу.</p></main></body></html>';
+    exit;
 }
 
 function db_all(string $sql, array $params = []): array
@@ -69,7 +119,8 @@ function db_one(string $sql, array $params = []): ?array
     return $row === false ? null : $row;
 }
 
-function db_value(string $sql, array $params = []): mixed
+/** @return mixed */
+function db_value(string $sql, array $params = [])
 {
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
@@ -128,7 +179,7 @@ function db_migrate(PDO $pdo, string $driver): void
     $version = 0;
     try {
         $version = (int) $pdo->query("SELECT value FROM settings WHERE name = 'schema_version'")->fetchColumn();
-    } catch (PDOException) {
+    } catch (PDOException $e) {
         // Tables do not exist yet.
     }
     if ($version >= SCHEMA_VERSION) {

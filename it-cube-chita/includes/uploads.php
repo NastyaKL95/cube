@@ -40,10 +40,11 @@ function uploaded_files(string $field): array
 function store_image(array $file, int $maxSide = 1600): string
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-        throw new UploadException(match ($file['error'] ?? 0) {
-            UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Файл слишком большой.',
-            default => 'Не удалось загрузить файл.',
-        });
+        $tooBig = in_array($file['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true);
+        throw new UploadException($tooBig ? 'Файл слишком большой.' : 'Не удалось загрузить файл.');
+    }
+    if (!function_exists('imagecreatetruecolor')) {
+        throw new UploadException('На хостинге не включено расширение PHP GD — без него фото нельзя обработать. Включите GD в панели управления хостингом.');
     }
     if (!is_uploaded_file($file['tmp_name']) || $file['size'] > UPLOAD_MAX_BYTES) {
         throw new UploadException('Файл слишком большой (максимум 10 МБ).');
@@ -94,32 +95,33 @@ function delete_upload(?string $path): void
     }
 }
 
-function gd_load(string $path, int $type): GdImage|false
+/** @return resource|\GdImage|false */
+function gd_load(string $path, int $type)
 {
-    return match ($type) {
-        IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
-        IMAGETYPE_PNG => @imagecreatefrompng($path),
-        IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
-        default => false,
-    };
+    switch ($type) {
+        case IMAGETYPE_JPEG:
+            return @imagecreatefromjpeg($path);
+        case IMAGETYPE_PNG:
+            return @imagecreatefrompng($path);
+        case IMAGETYPE_WEBP:
+            return function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false;
+    }
+    return false;
 }
 
-function gd_fix_orientation(GdImage $image, string $path, int $type): GdImage
+/** @param resource|\GdImage $image @return resource|\GdImage */
+function gd_fix_orientation($image, string $path, int $type)
 {
     if ($type !== IMAGETYPE_JPEG || !function_exists('exif_read_data')) {
         return $image;
     }
     $exif = @exif_read_data($path);
-    $angle = match ((int) ($exif['Orientation'] ?? 1)) {
-        3 => 180,
-        6 => -90,
-        8 => 90,
-        default => 0,
-    };
+    $angle = [3 => 180, 6 => -90, 8 => 90][(int) ($exif['Orientation'] ?? 1)] ?? 0;
     return $angle ? (imagerotate($image, $angle, 0) ?: $image) : $image;
 }
 
-function gd_fit(GdImage $image, int $maxSide): GdImage
+/** @param resource|\GdImage $image @return resource|\GdImage */
+function gd_fit($image, int $maxSide)
 {
     $w = imagesx($image);
     $h = imagesy($image);

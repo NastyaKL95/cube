@@ -154,7 +154,7 @@ admin_header('Настройки', 'settings');
     <h2>Контакты и общие данные</h2>
     <div class="form-cols">
         <?php foreach ($fields as $name => $label): ?>
-            <?= field($label, $name, setting($name, ''), ['type' => str_starts_with($name, 'email') ? 'email' : 'text']) ?>
+            <?= field($label, $name, setting($name, ''), ['type' => strpos($name, 'email') === 0 ? 'email' : 'text']) ?>
         <?php endforeach; ?>
     </div>
     <h3 class="form-subhead">Ссылки, карта и документы</h3>

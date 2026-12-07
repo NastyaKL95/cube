@@ -34,7 +34,7 @@ function admin_url(string $path = ''): string
     return $config['base'] . '/admin/' . $path;
 }
 
-function redirect(string $path): never
+function redirect(string $path): void
 {
     header('Location: ' . admin_url($path), true, 303);
     exit;
