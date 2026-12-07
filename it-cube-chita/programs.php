@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 $current = 'programs';
-$page_title = 'Направления — ИТ-Куб Чита';
-$page_description = 'Образовательные направления ИТ-Куб Чита: Python, мобильная разработка, VR/AR, робототехника, алгоритмика, кибергигиена и ИИ.';
+$page_title = 'Направления — IT-Куб Чита';
+$page_description = 'Образовательные направления IT-Куб Чита: Python, мобильная разработка, VR/AR, робототехника, алгоритмика, кибергигиена и ИИ.';
 require __DIR__ . '/includes/header.php';
 ?>
 

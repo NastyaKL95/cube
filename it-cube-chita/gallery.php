@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 $current = 'about';
-$page_title = 'Фотогалерея — ИТ-Куб Чита';
-$page_description = 'Фотографии занятий, хакатонов и мероприятий центра «ИТ-Куб» в Чите.';
+$page_title = 'Фотогалерея — IT-Куб Чита';
+$page_description = 'Фотографии занятий, хакатонов и мероприятий центра «IT-Куб» в Чите.';
 require __DIR__ . '/includes/header.php';
 $photos = get_gallery();
 ?>

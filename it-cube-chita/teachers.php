@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 $current = 'teachers';
-$page_title = 'Педагоги — ИТ-Куб Чита';
-$page_description = 'Педагоги и наставники центра «ИТ-Куб» в Чите — практикующие специалисты в программировании, робототехнике и VR.';
+$page_title = 'Педагоги — IT-Куб Чита';
+$page_description = 'Педагоги и наставники центра «IT-Куб» в Чите — практикующие специалисты в программировании, робототехнике и VR.';
 require __DIR__ . '/includes/header.php';
 $teachers = get_teachers();
 ?>

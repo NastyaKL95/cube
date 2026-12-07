@@ -52,8 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $current = 'contacts';
-$page_title = 'Контакты и запись — ИТ-Куб Чита';
-$page_description = 'Контакты ИТ-Куб Чита: адрес, телефон, email и форма записи на занятия.';
+$page_title = 'Контакты и запись — IT-Куб Чита';
+$page_description = 'Контакты IT-Куб Чита: адрес, телефон, email и форма записи на занятия.';
 require __DIR__ . '/includes/header.php';
 ?>
 

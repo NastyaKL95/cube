@@ -7,7 +7,7 @@
                     <a class="logo" href="<?= e($config['base']) ?>/index.php">
                         <?= logo_mark() ?>
                         <span class="logo-text">
-                            <strong>ИТ-КУБ</strong>
+                            <strong>IT-КУБ</strong>
                             <small>Чита</small>
                         </span>
                     </a>

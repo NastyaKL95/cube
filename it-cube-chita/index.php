@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 $current = 'home';
-$page_title = 'ИТ-Куб Чита — Центр цифрового образования детей';
-$page_description = 'Официальный сайт ИТ-Куб Чита: направления обучения, расписание занятий, хакатоны, мастер-классы и запись в группы.';
+$page_title = 'IT-Куб Чита — Центр цифрового образования детей';
+$page_description = 'Официальный сайт IT-Куб Чита: направления обучения, расписание занятий, хакатоны, мастер-классы и запись в группы.';
 require_once __DIR__ . '/includes/config.php';
 $canonical = site_url();
 $json_ld = [
@@ -11,7 +11,7 @@ $json_ld = [
     'name' => $config['site_name'],
     'description' => $page_description,
     'url' => site_url(),
-    'logo' => site_url('assets/img/favicon.svg'),
+    'logo' => site_url('assets/img/icon-512.png'),
     'image' => site_url('assets/img/og-image.png'),
     'telephone' => $config['phone'],
     'email' => $config['email'],
@@ -106,7 +106,7 @@ require __DIR__ . '/includes/header.php';
         </div>
         <div class="split-text" data-reveal>
             <p>Задача центра — дать школьникам возможность в практико-ориентированной форме осваивать актуальные IT-навыки, помогать с профориентацией, развивать математическую и информационную грамотность, критическое и креативное мышление.</p>
-            <p>Площадка работает на базе гимназии №21 по адресу <?= e($config['address']) ?> и входит в сеть «ИТ-Куб» национального проекта «Образование».</p>
+            <p>Площадка работает на базе гимназии №21 по адресу <?= e($config['address']) ?> и входит в сеть «IT-Куб» национального проекта «Образование».</p>
             <a class="link-arrow" href="<?= e($config['base']) ?>/about.php">Подробнее о проекте <?= icon('arrow') ?></a>
         </div>
     </div>
@@ -125,7 +125,7 @@ require __DIR__ . '/includes/header.php';
             <?php foreach ($programs as $program): ?>
                 <a class="card program-tile" href="<?= e($config['base']) ?>/programs.php#<?= e($program['id']) ?>" data-reveal style="--accent: <?= e($program['accent']) ?>;">
                     <span class="tile-icon"><?= icon($program['icon']) ?></span>
-                    <span class="tile-partner"><?= e($program['partner'] ?? 'ИТ-Куб') ?></span>
+                    <span class="tile-partner"><?= e($program['partner'] ?? 'IT-Куб') ?></span>
                     <h3><?= e($program['title']) ?></h3>
                     <p><?= e($program['short']) ?></p>
                     <span class="tile-arrow"><?= icon('arrow') ?></span>

@@ -4,9 +4,9 @@ declare(strict_types=1);
 // Initial content written to the database on first run.
 
 $config = [
-    'site_name' => 'ИТ-Куб Чита',
+    'site_name' => 'IT-Куб Чита',
     'site_tagline' => 'Центр цифрового образования детей',
-    'network' => 'Сеть центров цифрового образования детей «ИТ-Куб»',
+    'network' => 'Сеть центров цифрового образования детей «IT-Куб»',
     'address' => 'г. Чита, ул. Горького, 44',
     'phone' => '+7 (924) 022-22-08',
     'phone_href' => 'tel:+79240222208',
